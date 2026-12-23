@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Natal Encantado | Vídeo do Papai Noel com o nome da criança</title>
+<meta name="description" content="Um vídeo em que o Papai Noel chama a criança pelo nome e fala de uma conquista dela. R$ 19,90, pagamento por Pix.">
+<meta name="theme-color" content="#a3161f">
+<meta property="og:title" content="O Papai Noel sabe o nome dela">
+<meta property="og:description" content="Vídeo personalizado do Papai Noel por R$ 19,90.">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <a class="brand" href="/">Natal Encantado</a>
+  <div class="hero-grid">
+    <div>
+      <h1>Imagine o rosto da criança quando o Papai Noel disser o nome dela</h1>
+      <p class="lead">Um vídeo em que ele chama a criança pelo nome, conta que soube de uma conquista dela e deseja Feliz Natal à família.</p>
+      <a class="cta" href="#pedido">Criar o vídeo por <span data-price>R$ 19,90</span></a>
+      <p class="price-note">Pagamento único por Pix. Você recebe um link para assistir e baixar.</p>
+    </div>
+    <div class="frame" id="demo">
+      <div class="pending" id="demo-pending">
+        <b>“Ho, ho, ho! Olá, Miguel! Aqui é o Papai Noel, falando diretamente do Polo Norte!”</b>
+        <p>O vídeo de demonstração está sendo finalizado e aparecerá aqui.</p>
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section><div class="wrap">
+  <h2>Como funciona</h2>
+  <ol class="steps">
+    <li><h3>Você conta sobre a criança</h3><p>O primeiro nome, como se fala e algo bonito que ela fez neste ano. Não pedimos foto nem endereço.</p></li>
+    <li><h3>Você lê antes de pagar</h3><p>A fala do Papai Noel aparece na tela enquanto você escreve. Gostou, é só pagar com Pix.</p></li>
+    <li><h3>O vídeo chega no seu link</h3><p id="delivery">O prazo de entrega será informado aqui antes da abertura das vendas.</p></li>
+  </ol>
+</div></section>
+
+<section class="order" id="pedido"><div class="wrap">
+  <h2>O que o Papai Noel deve dizer?</h2>
+  <div class="order-grid">
+    <div>
+      <form id="form" novalidate>
+        <div class="field"><label for="childName">Primeiro nome da criança</label>
+          <input id="childName" name="childName" maxlength="30" autocomplete="off" required aria-describedby="e-childName"><span class="err" id="e-childName"></span></div>
+        <div class="field"><label for="pronunciation">Como se fala o nome? (opcional)</label>
+          <input id="pronunciation" name="pronunciation" maxlength="40" autocomplete="off" aria-describedby="h-pron e-pronunciation"><small id="h-pron">Escreva como soa. Exemplo: Kauê, escreva “Cauê”.</small><span class="err" id="e-pronunciation"></span></div>
+        <div class="field"><label for="achievement">Algo especial que ela fez ou é</label>
+          <span class="prefix" id="p-ach">“Soube que você…</span>
+          <input id="achievement" name="achievement" maxlength="120" autocomplete="off" placeholder="aprendeu a andar de bicicleta" required aria-describedby="p-ach e-achievement"><span class="err" id="e-achievement"></span></div>
+        <div class="field"><label for="message">Uma mensagem sua na voz dele (opcional)</label>
+          <textarea id="message" name="message" maxlength="160" rows="3" placeholder="A vovó Lúcia está com muita saudade de você." aria-describedby="e-message"></textarea><span class="err" id="e-message"></span></div>
+        <div class="field"><label for="email">Seu e-mail (do adulto responsável)</label>
+          <input id="email" name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" required aria-describedby="h-email e-email"><small id="h-email">Só para falar sobre este pedido.</small><span class="err" id="e-email"></span></div>
+        <label class="check"><input type="checkbox" id="adult" name="adult" aria-describedby="e-adult"><span>Sou o adulto responsável pela criança, autorizo o uso destes dados para criar o vídeo e aceito os <a href="termos.html" target="_blank">termos</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.<span class="err" id="e-adult"></span></span></label>
+        <button class="cta" id="submit" type="submit" disabled>Carregando…</button>
+        <p class="err" id="form-error" role="alert" style="margin-top:.8rem"></p>
+      </form>
+      <div class="pay" id="pay" hidden tabindex="-1" aria-live="polite"></div>
+    </div>
+    <aside class="letter" aria-label="Prévia da fala"><h3>A fala do Papai Noel</h3><p id="preview"></p><p class="by">É este texto que será gravado. Leia com calma.</p></aside>
+  </div>
+</div></section>
+
+<section class="faq"><div class="wrap">
+  <h2>Perguntas frequentes</h2>
+  <div style="margin-top:1.5rem">
+    <details><summary>É um ator de verdade?</summary><p>Não. O Papai Noel é um personagem original e o vídeo é produzido com inteligência artificial, a partir do texto que você aprova na página.</p></details>
+    <details><summary>Em quanto tempo recebo?</summary><p id="faq-delivery">O prazo será informado aqui antes da abertura das vendas.</p></details>
+    <details><summary>E se o nome sair com a pronúncia errada?</summary><p>Responda pelo atendimento com o código do pedido. Refazemos o vídeo ou devolvemos o valor, como você preferir.</p></details>
+    <details><summary>Como assisto ao vídeo?</summary><p>Depois do pagamento você recebe um link pessoal. Nele dá para assistir e baixar o arquivo para enviar pelo WhatsApp. Guarde o link: ele funciona por 30 dias após a entrega.</p></details>
+    <details><summary>Quais dados da criança vocês guardam?</summary><p>O primeiro nome e o que você escrever no formulário. Apagamos tudo 30 dias após a entrega e não enviamos esses dados a plataformas de anúncios.</p></details>
+    <details><summary>Posso pedir reembolso?</summary><p>Sim. Você pode desistir em até 7 dias após a compra e receber o valor integral. Veja os <a href="termos.html">termos de compra e reembolso</a>.</p></details>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap"><h2>Um Natal para ela contar por muitos anos</h2><a class="cta" href="#pedido">Criar o vídeo por <span data-price>R$ 19,90</span></a></div></section>
+</main>
+
+<footer><div class="wrap">
+  <nav><a href="privacidade.html">Política de privacidade</a><a href="termos.html">Termos e reembolso</a><a id="support" hidden>Atendimento</a><button class="btn" id="prefs" hidden>Preferências de cookies</button></nav>
+  <p id="seller"></p><p>Vídeos produzidos com inteligência artificial. Personagem fictício.</p>
+</div></footer>
+<div class="consent" id="consent" hidden><p>Podemos usar cookies de medição para saber se nossos anúncios funcionam? Nada do que você escrever sobre a criança é enviado.</p><button class="btn" data-consent="no">Recusar</button><button class="btn" data-consent="yes">Aceitar</button></div>
+<script type="module" src="app.js"></script>
+</body></html>

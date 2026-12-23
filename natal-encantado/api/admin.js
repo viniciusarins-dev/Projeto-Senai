@@ -1,0 +1,28 @@
+import { cfg, pixReady, videoReady } from '../lib/config.js'
+import { handler, bearer, sameSecret } from '../lib/http.js'
+import { store } from '../lib/store.js'
+import { tick } from '../lib/worker.js'
+
+export default handler(['GET', 'POST'], async (req, res) => {
+  const c = cfg()
+  if (c.adminToken.length < 24 || !sameSecret(bearer(req), c.adminToken)) return res.status(401).json({ error: 'Não autorizado' })
+  if (req.method === 'GET') return res.json({ ...(await store.rpc('ne_admin_list')), ready: { pix: pixReady(c), video: videoReady(c), vendas: c.salesOpen }, dailyBudgetUsd: c.dailyBudget })
+
+  const { action, id, script, videoId } = req.body || {}
+  if (action === 'process') return res.json(await tick())
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) return res.status(400).json({ error: 'Pedido inválido' })
+  if (action === 'link') return res.json({ url: `${c.siteUrl}/pedido.html#${(await store.rpc('ne_get_order_by_id', { p_id: id }))?.token}` })
+  if (action === 'mark_paid') {
+    const o = await store.rpc('ne_get_order_by_id', { p_id: id })
+    if (!o) return res.status(404).json({ error: 'Pedido não encontrado' })
+    return res.json(await store.rpc('ne_confirm_payment', { p_id: id, p_payment_id: null, p_amount: o.amount_cents, p_review_all: c.reviewAll, p_manual: true }))
+  }
+  if (action === 'attach_video') { // vídeo criado à mão na HeyGen: entrega semiautomática
+    if (!/^[\w-]{8,64}$/.test(videoId || '')) return res.status(400).json({ error: 'ID de vídeo inválido' })
+    await store.rpc('ne_submitted', { p_id: id, p_video_id: videoId })
+    return res.json(await tick())
+  }
+  const changed = await store.rpc('ne_admin_action', { p_id: id, p_action: action, p_script: String(script || '').slice(0, 900) || null })
+  if (!changed) return res.status(409).json({ error: 'Ação não permitida no estado atual do pedido.' })
+  res.json({ changed })
+})

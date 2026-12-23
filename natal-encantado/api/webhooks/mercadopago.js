@@ -1,0 +1,15 @@
+import { cfg } from '../../lib/config.js'
+import { handler } from '../../lib/http.js'
+import { verifySignature } from '../../lib/mercadopago.js'
+import { syncPayment, tick } from '../../lib/worker.js'
+
+export default handler(['POST'], async (req, res) => {
+  const dataId = req.query['data.id'] || req.body?.data?.id
+  const ok = verifySignature({ signature: req.headers['x-signature'], requestId: req.headers['x-request-id'], dataId, secret: cfg().mpSecret })
+  if (!ok) return res.status(401).json({ error: 'Assinatura inválida' })
+  if ((req.query.type || req.body?.type) !== 'payment') return res.json({ ignored: true })
+  // Erro aqui vira 500 e o Mercado Pago reenvia; a confirmação é idempotente.
+  const r = await syncPayment(dataId)
+  if (r?.changed) await tick().catch((e) => console.error('tick', e.message)) // o cron retoma
+  res.json({ ok: true })
+})
