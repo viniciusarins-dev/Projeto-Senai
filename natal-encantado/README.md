@@ -35,7 +35,9 @@ As peças fixas foram feitas com `scripts/pecas-fixas.sh` a partir do vídeo ori
 5. Faça um pedido de teste completo e meça o prazo. Preencha `DELIVERY_TEXT`, `SELLER_NAME`, `SELLER_DOC` e o atendimento.
 6. Troque para credenciais de produção, `MP_REQUIRE_LIVE=true` e, por fim, `SALES_OPEN=true`.
 
-O cron da Vercel está diário, e a fila anda principalmente pelos webhooks. O botão "Processar fila agora" do painel cobre qualquer atraso. Para mais segurança, chame `/api/cron` a cada minuto com `Authorization: Bearer CRON_SECRET`.
+O Supabase chama `/api/cron` a cada minuto (`0003_agendador.sql`): encontra Pix pago cujo aviso se perdeu e vídeos parados. O cron diário da Vercel só faz a limpeza de dados antigos.
+
+Para o pedido de validação com vendas fechadas: entre no painel e clique em **Fazer pedido de validação**, na mesma aba.
 
 ## Atendimento manual
 

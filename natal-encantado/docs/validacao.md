@@ -43,3 +43,15 @@ Falta testar: webhook com o site publicado e um Pix de produção pago de verdad
 ## Supabase real
 
 Projeto `xhnbvgegmqngjsjtyjor`. Sem acesso público a tabelas e funções, bucket privado, pagamento repetido ignorado, venda recusada sem saldo (teste desfeito ao final). Falta testar envio de vídeo ao storage.
+
+## Produção (P13), 23/12/2026
+
+| Teste real | Resultado |
+|---|---|
+| Site | https://natal-encantado-eight.vercel.app, HTTPS com HSTS |
+| Celular (Pixel 7 emulado) | sem erros, sem rolagem lateral, vídeo carrega, plano Premium funciona |
+| Vendas fechadas | compra pública recusada (503), botão desativado |
+| Rotas protegidas | painel e cron 401 sem senha, webhook 401 sem assinatura |
+| Montagem FFmpeg na Vercel | 30,1 s e 29,3 s (2 CPUs, São Paulo), 43,64 s de vídeo, 24,6 MB |
+
+A montagem foi medida com o trecho real do Miguel numa rota temporária, já removida.
