@@ -4,6 +4,8 @@ const $ = (id) => document.getElementById(id)
 const form = $('form'), FIELDS = ['childName', 'pronunciation', 'achievement', 'detail', 'message', 'email', 'adult']
 const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const tier = () => form.elements.tier.value
+// Só existe na aba em que o dono entrou no painel; permite o pedido de validação com vendas fechadas.
+const owner = (() => { try { const t = sessionStorage.getItem('ne-admin'); return t ? { authorization: 'Bearer ' + t } : {} } catch { return {} } })()
 let conf = null, token = null, timer = null, purchased = false
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props)
 
@@ -72,7 +74,7 @@ form.addEventListener('submit', async (e) => {
   const b = $('submit'); form.dataset.busy = '1'; b.disabled = true; b.textContent = 'Criando pedido…'
   const body = { tier: tier(), ...Object.fromEntries(FIELDS.map((f) => [f, f === 'adult' ? $(f).checked : $(f).value])) }
   try {
-    const r = await fetch('api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const r = await fetch('api/orders', { method: 'POST', headers: { 'content-type': 'application/json', ...owner }, body: JSON.stringify(body) })
     const o = await r.json()
     if (!r.ok) { showErrors(o.fields); $('form-error').textContent = o.error; return }
     token = o.token; form.hidden = true; $('pay').hidden = false; render(o); $('pay').focus()
@@ -83,7 +85,7 @@ form.addEventListener('submit', async (e) => {
 })
 
 try {
-  conf = await (await fetch('api/config')).json()
+  conf = await (await fetch('api/config', { headers: owner })).json()
   document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = money(conf.prices[n.dataset.price])))
   label()
   if (conf.deliveryText) { $('delivery').textContent = conf.deliveryText; $('faq-delivery').textContent = conf.deliveryText }

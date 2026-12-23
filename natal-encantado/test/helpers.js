@@ -17,6 +17,8 @@ export async function pgStore() {
   const db = new PGlite()
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema public to anon, authenticated, service_role;')
   await db.exec(readFileSync(new URL('../supabase/migrations/0001_natal_encantado.sql', import.meta.url), 'utf8'))
+  await db.exec(readFileSync(new URL('../supabase/migrations/0002_conferencia_por_minuto.sql', import.meta.url), 'utf8'))
+  await db.exec('create schema vault; create table vault.decrypted_secrets(name text, decrypted_secret text)') // no Supabase o Vault já existe
   const files = new Map()
   const s = {
     db, files,

@@ -165,3 +165,23 @@ test('refazer usa outra chave na HeyGen; avisos simultâneos montam uma vez', as
   await adm({ action: 'retry', id: r.id, script: r.script }); await adm({ action: 'process' })
   r = await row(); assert.equal(r.status, 'rendering'); assert.equal(new Set(m.st.keys.slice(-2)).size, 2)
 })
+test('vendas fechadas: público não compra, dono autenticado faz o pedido real', async () => {
+  process.env.SALES_OPEN = 'false'; const own = { authorization: 'Bearer ' + process.env.ADMIN_TOKEN }
+  assert.equal((await create()).status, 503); assert.equal((await invoke(config, {})).body.pix, false)
+  assert.equal((await invoke(orders, { method: 'POST', headers: { authorization: 'Bearer errado' }, body: pedido() })).status, 503)
+  assert.equal((await invoke(config, { headers: own })).body.pix, true)
+  const r = await invoke(orders, { method: 'POST', headers: own, body: pedido() })
+  assert.equal(r.status, 201); assert.ok(r.body.pix.code)
+  approve((await row()).payment_id); await hook((await row()).payment_id); assert.equal((await row()).status, 'rendering')
+})
+test('webhook perdido e cliente fora da página: o cron encontra o Pix e grava', async () => {
+  await create(); approve((await row()).payment_id)
+  await invoke(cron, { headers: { authorization: 'Bearer ' + process.env.CRON_SECRET } })
+  assert.equal((await row()).status, 'rendering'); assert.equal(m.st.submits, 1)
+})
+test('agendador do banco: aceita só o segredo do Vault', async () => {
+  await s.db.exec("delete from vault.decrypted_secrets; insert into vault.decrypted_secrets values ('ne_cron', repeat('k', 48))")
+  assert.equal((await invoke(cron, { headers: { authorization: 'Bearer ' + 'k'.repeat(48) } })).status, 200)
+  assert.equal((await invoke(cron, { headers: { authorization: 'Bearer ' + 'x'.repeat(48) } })).status, 401)
+  assert.equal((await invoke(cron, {})).status, 401)
+})

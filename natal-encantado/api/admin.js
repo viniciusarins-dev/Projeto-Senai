@@ -1,12 +1,12 @@
 import { cfg, pixReady, videoReady } from '../lib/config.js'
-import { handler, bearer, sameSecret } from '../lib/http.js'
+import { handler, isOwner } from '../lib/http.js'
 import { store } from '../lib/store.js'
 import { tick, notify } from '../lib/worker.js'
 
 export default handler(['GET', 'POST'], async (req, res) => {
   const c = cfg()
-  if (c.adminToken.length < 24 || !sameSecret(bearer(req), c.adminToken)) return res.status(401).json({ error: 'Não autorizado' })
-  if (req.method === 'GET') return res.json({ ...(await store.rpc('ne_admin_list')), ready: { pix: pixReady(c), video: videoReady(c), vendas: c.salesOpen }, dailyBudgetUsd: c.dailyBudget })
+  if (!isOwner(req, c)) return res.status(401).json({ error: 'Não autorizado' })
+  if (req.method === 'GET') return res.json({ ...(await store.rpc('ne_admin_list')), ready: { pix: pixReady(c, true), video: videoReady(c), vendas: c.salesOpen }, dailyBudgetUsd: c.dailyBudget })
 
   const { action, id, script, videoId } = req.body || {}
   if (action === 'process') return res.json(await tick())

@@ -34,5 +34,6 @@ export const cfg = () => {
     pixelId: /^\d+$/.test(e.META_PIXEL_ID || '') ? e.META_PIXEL_ID : '',
   }
 }
-export const pixReady = (c) => Boolean(c.salesOpen && c.mpToken && c.mpSecret && c.siteUrl)
+// owner: o dono, autenticado, faz o pedido real de validação com as vendas ainda fechadas.
+export const pixReady = (c, owner = false) => Boolean((c.salesOpen || owner) && c.mpToken && c.mpSecret && c.siteUrl)
 export const videoReady = (c) => Boolean(c.heygenKey && c.heygenAvatar && c.heygenVoice && c.dailyBudget > 0)

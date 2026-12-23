@@ -1,10 +1,11 @@
+import { waitUntil } from '@vercel/functions'
 import { randomBytes, createHash } from 'node:crypto'
 import { cfg, pixReady, videoReady } from '../lib/config.js'
-import { handler } from '../lib/http.js'
+import { handler, isOwner } from '../lib/http.js'
 import { store } from '../lib/store.js'
 import { validate, buildScript, dedupeKey } from '../lib/script.js'
 import { createPix } from '../lib/mercadopago.js'
-import { syncPayment } from '../lib/worker.js'
+import { syncPayment, tick } from '../lib/worker.js'
 import { getBalance } from '../lib/heygen.js'
 import { PLANOS } from '../public/roteiro.js'
 
@@ -19,7 +20,7 @@ const view = async (o) => ({
 })
 
 export default handler(['GET', 'POST'], async (req, res) => {
-  const c = cfg()
+  const c = cfg(), owner = isOwner(req, c)
   if (req.method === 'GET') {
     // O token vem em cabeçalho para não ficar em logs de URL.
     const token = String(req.headers['x-order-token'] || '')
@@ -27,13 +28,14 @@ export default handler(['GET', 'POST'], async (req, res) => {
     if (!o) return res.status(404).json({ error: 'Pedido não encontrado' })
     // Cobre webhook perdido: confere o pagamento na fonte (o painel e o cron cuidam do vídeo).
     if (!o.paid_at && o.payment_id && c.mpToken) {
-      try { const r = await syncPayment(o.payment_id); if (r?.changed) o = await store.rpc('ne_get_order', { p_token: token }) }
+      try { const r = await syncPayment(o.payment_id); 
+        if (r?.changed) { o = await store.rpc('ne_get_order', { p_token: token }); waitUntil(tick().catch((e) => console.error('tick', e.message))) } }
       catch (e) { console.error('Conferência de pagamento', o.code, e.message) }
     }
     return res.json(await view(o))
   }
 
-  if (!c.salesOpen || !(pixReady(c) || c.whatsapp)) return res.status(503).json({ error: 'As vendas ainda não estão abertas.' })
+  if (!(c.salesOpen || owner) || !(pixReady(c, owner) || c.whatsapp)) return res.status(503).json({ error: 'As vendas ainda não estão abertas.' })
   const v = validate(req.body)
   if (!v.ok) return res.status(422).json({ error: 'Confira os campos destacados.', fields: v.errors })
   const d = v.data
@@ -50,7 +52,7 @@ export default handler(['GET', 'POST'], async (req, res) => {
   if (o.error) return res.status(429).json({ error: 'Muitos pedidos em sequência. Tente novamente em uma hora.' })
 
   let warning = null
-  if (o.status === 'awaiting_payment' && !o.payment_id && pixReady(c)) {
+  if (o.status === 'awaiting_payment' && !o.payment_id && pixReady(c, owner)) {
     try {
       const p = await createPix(o)
       o = await store.rpc('ne_attach_payment', { p_id: o.id, p_payment_id: p.id, p_qr: p.qr, p_qr_image: p.image, p_expires: p.expires })
