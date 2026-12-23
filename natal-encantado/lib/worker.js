@@ -2,6 +2,7 @@ import { cfg, videoReady } from './config.js'
 import { store } from './store.js'
 import { createVideo, getVideo } from './heygen.js'
 import { getPayment } from './mercadopago.js'
+import { addMusic } from './mix.js'
 
 /** Consulta o pagamento na API do Mercado Pago (nunca confia no corpo do webhook). */
 export async function syncPayment(paymentId) {
@@ -41,8 +42,10 @@ export async function syncVideo(order) {
   if (!r.ok) throw new Error(`Download do vídeo falhou: ${r.status}`)
   const bytes = Buffer.from(await r.arrayBuffer())
   if (bytes.length < 1000 || bytes.toString('latin1', 4, 8) !== 'ftyp') throw new Error('Arquivo recebido não é MP4')
+  // Sem a trilha o vídeo ainda serve ao cliente; falha aqui não pode travar a entrega.
+  const final = await addMusic(bytes, Number(v.duration)).catch((e) => { console.error('Trilha', order.code, e.message); return bytes })
   const path = `${order.id}.mp4`
-  await store.upload(path, bytes)
+  await store.upload(path, final)
   if (await store.rpc('ne_complete', { p_id: order.id, p_path: path, p_duration: v.duration || null })) await notify(order)
   return 'ready'
 }

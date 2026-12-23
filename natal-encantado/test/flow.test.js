@@ -74,6 +74,8 @@ test('limite 429 tenta de novo sem contar gasto; 500 ambíguo não reenvia', asy
   await s.db.exec("update ne_orders set next_attempt_at = now()"); m.st.heygenMode = '500'
   await adm({ action: 'process' }); r = await row()
   assert.equal(r.status, 'needs_attention'); assert.ok(Number(r.est_cost_usd) > 0)
+  assert.equal(m.st.submits, 3, 'uma tentativa 429 e duas com a mesma chave de idempotência')
+  assert.equal(new Set(m.st.keys.slice(-2)).size, 1)
   const n = m.st.submits; await adm({ action: 'process' }); assert.equal(m.st.submits, n)
   m.st.heygenMode = 'ok'; assert.equal((await adm({ action: 'retry', id: r.id })).status, 200)
   await adm({ action: 'process' }); assert.equal((await row()).status, 'rendering')

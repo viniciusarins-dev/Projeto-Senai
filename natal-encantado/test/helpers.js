@@ -28,7 +28,7 @@ const body = (req) => new Promise((ok) => { let b = ''; req.on('data', (d) => (b
 
 /** Simula Mercado Pago e HeyGen. NÃO substitui o teste no sandbox real. */
 export async function mocks({ mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(2000)]) } = {}) {
-  const st = { payments: new Map(), byKey: new Map(), videos: new Map(), heygenMode: 'ok', submits: 0, bodies: [] }
+  const st = { payments: new Map(), byKey: new Map(), videos: new Map(), heygenMode: 'ok', submits: 0, keys: [], bodies: [] }
   const srv = createServer(async (req, res) => {
     const send = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)) }
     const b = req.method === 'POST' ? await body(req) : null
@@ -45,7 +45,7 @@ export async function mocks({ mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), B
     let m
     if ((m = req.url.match(/^\/v1\/payments\/(\w+)/))) return st.payments.has(m[1]) ? send(200, st.payments.get(m[1])) : send(404, {})
     if (req.url === '/v3/videos') {
-      st.submits++
+      st.submits++; st.keys.push(req.headers['idempotency-key'])
       if (st.heygenMode === '429') return send(429, { error: { message: 'limite' } })
       if (st.heygenMode === '500') return send(500, {})
       if (st.heygenMode === '400') return send(400, { error: { message: 'roteiro inválido' } })
