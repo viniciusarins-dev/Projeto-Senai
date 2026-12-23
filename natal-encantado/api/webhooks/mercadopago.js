@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions'
 import { cfg } from '../../lib/config.js'
 import { handler } from '../../lib/http.js'
 import { verifySignature } from '../../lib/mercadopago.js'
@@ -10,6 +11,9 @@ export default handler(['POST'], async (req, res) => {
   if ((req.query.type || req.body?.type) !== 'payment') return res.json({ ignored: true })
   // Erro aqui vira 500 e o Mercado Pago reenvia; a confirmação é idempotente.
   const r = await syncPayment(dataId)
-  if (r?.changed) await tick().catch((e) => console.error('tick', e.message)) // o cron retoma
+  // Responde já e grava em seguida: o Mercado Pago não espera a HeyGen.
+  const work = r?.changed ? tick().catch((e) => console.error('tick', e.message)) : null
+  if (work) waitUntil(work)
   res.json({ ok: true })
+  await work
 })

@@ -17,18 +17,27 @@ async function hg(path, init = {}) {
   return body.data ?? body
 }
 
-export async function createVideo(order) {
+/** Voz primeiro: custa frações de centavo e revela a duração, isto é, o preço do vídeo. */
+export async function createSpeech(order) {
+  const c = cfg()
+  const d = await hg('/v3/models/audio/tts', { method: 'POST',
+    body: JSON.stringify({ model: 'heygen-voice-1-turbo', voice_id: c.heygenVoice, language: 'pt', speed: c.heygenSpeed, text: order.script }) })
+  if (!d.audio_url || !(d.duration > 0)) throw new Error('HeyGen não devolveu a voz')
+  return { url: d.audio_url, duration: Number(d.duration) }
+}
+
+export async function createVideo(order, audioUrl) {
   const c = cfg()
   const send = () => hg('/v3/videos', {
     method: 'POST',
     // Dentro de 24 h a HeyGen devolve a resposta original para a mesma chave, sem novo vídeo.
-    headers: { 'idempotency-key': `ne-${order.id}-${order.attempts}` },
+    headers: { 'idempotency-key': `ne-${order.id}-${order.sends}` },
     body: JSON.stringify({
-      type: 'avatar', avatar_id: c.heygenAvatar, voice_id: c.heygenVoice, script: order.script,
+      type: 'avatar', avatar_id: c.heygenAvatar, audio_url: audioUrl,
       title: `NE ${order.code}`, // sem nome da criança
-      resolution: '1080p', aspect_ratio: c.heygenRatio, output_format: 'mp4',
+      resolution: '1080p', aspect_ratio: '9:16', output_format: 'mp4',
       engine: { type: c.heygenEngine }, // explícito: o padrão da HeyGen muda em 01/01/2027
-      voice_settings: { speed: c.heygenSpeed },
+      motion_prompt: 'warm gentle nods, natural blinking, small friendly hand gestures, steady eye contact with the camera, joyful smile',
       callback_url: `${c.siteUrl}/api/webhooks/heygen`, callback_id: order.id,
     }),
   })
@@ -37,6 +46,8 @@ export async function createVideo(order) {
   if (!id) throw Object.assign(new Error('HeyGen não devolveu video_id'), { ambiguous: true })
   return String(id)
 }
+
+export const getBalance = async () => Number((await hg('/v3/users/me')).wallet?.remaining_balance)
 
 export async function getVideo(id) {
   const d = await hg(`/v3/videos/${encodeURIComponent(id)}`)

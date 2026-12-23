@@ -19,5 +19,18 @@ Estimativas da API da HeyGen (`/v3/pricing/estimate`) para 46,3 s em 1080p:
 | Avatar 6 | 4,60 |
 | Voz avulsa (mesmo roteiro) | 0,007 |
 
-Pendente: o servidor ainda não comprime os vídeos dos clientes (94 MB cada). Resolver antes de vender.
 Gerações gratuitas de voz usadas: 2 de 3.
+
+## Vídeo híbrido (P08)
+
+| Item | Resultado |
+|---|---|
+| Parte personalizada | `31f399ad14c95c68a8f0c36fbe7b507e`, 10,86 s, renderizada em 72 s |
+| Saldo antes e depois | US$ 1,37 e US$ 0,87: **US$ 0,50** pelo vídeo |
+| Voz | US$ 0,01 (saldo de 1,38 para 1,37) |
+| Custo variável | US$ 0,51, cerca de R$ 2,81 com dólar a R$ 5,50 (suposição) |
+| Bloco fixo | 28 s do vídeo `21fa745657a3b70556d6b045524ec09b`, sem nome nem conquista |
+| Vídeo final | 43,6 s, 1080x1920, 24,6 MB (a HeyGen entrega 37,6 MB só do trecho) |
+| Volume dos dois trechos | -15,7 LUFS em ambos |
+| Montagem | 8 a 10 s nesta máquina, de 4 núcleos; não medida na Vercel |
+| Cobrança da HeyGen | US$ 3,00/min, pelos segundos gerados; nenhum mínimo encontrado na documentação |

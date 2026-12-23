@@ -1,8 +1,9 @@
 import { cfg, videoReady } from './config.js'
 import { store } from './store.js'
-import { createVideo, getVideo } from './heygen.js'
+import { createSpeech, createVideo, getVideo } from './heygen.js'
 import { getPayment } from './mercadopago.js'
-import { addMusic } from './mix.js'
+import { montar } from './montagem.js'
+import { PLANOS } from '../public/roteiro.js'
 
 /** Consulta o pagamento na API do Mercado Pago (nunca confia no corpo do webhook). */
 export async function syncPayment(paymentId) {
@@ -20,11 +21,20 @@ export async function syncPayment(paymentId) {
 export async function submitNext() {
   const c = cfg()
   if (!videoReady(c)) return { skipped: 'HeyGen não configurada' }
-  const job = await store.rpc('ne_claim_job', { p_budget: c.dailyBudget, p_usd_per_min: c.usdPerMinute })
+  const job = await store.rpc('ne_claim_job', { p_budget: c.dailyBudget })
   if (!job) return { idle: true }
   if (job.budget_exceeded) return job
   let videoId
-  try { videoId = await createVideo(job) } catch (e) {
+  let voice
+  try {
+    voice = await createSpeech(job)
+    if (voice.duration > PLANOS[job.tier].maxSeconds + 3) throw new Error(`Fala longa demais: ${voice.duration.toFixed(1)} s. Encurte o roteiro.`)
+  } catch (e) { // ainda não houve vídeo, logo não houve custo relevante
+    const status = await store.rpc('ne_fail_job', { p_id: job.id, p_error: e.message, p_retry: Boolean(e.retry || e.ambiguous), p_charged: false })
+    return { failed: job.id, status }
+  }
+  await store.rpc('ne_set_cost', { p_id: job.id, p_usd: Math.ceil(voice.duration) / 60 * c.usdPerMinute })
+  try { videoId = await createVideo(job, voice.url) } catch (e) {
     const status = await store.rpc('ne_fail_job', { p_id: job.id, p_error: e.message, p_retry: Boolean(e.retry), p_charged: Boolean(e.ambiguous) })
     return { failed: job.id, status }
   }
@@ -38,19 +48,25 @@ export async function syncVideo(order) {
     return store.rpc('ne_fail_job', { p_id: order.id, p_error: `HeyGen: ${v.error || 'falha'}`, p_retry: true, p_charged: true })
   }
   if (v.status !== 'completed' || !v.url) return v.status
+  if (!(await store.rpc('ne_lock_render', { p_id: order.id }))) return 'montando'
+  try { return await finish(order, v) } catch (e) {
+    await store.rpc('ne_render_error', { p_id: order.id, p_error: `Montagem: ${e.message}` }); throw e
+  }
+}
+
+async function finish(order, v) {
   const r = await fetch(v.url, { signal: AbortSignal.timeout(50000) })
   if (!r.ok) throw new Error(`Download do vídeo falhou: ${r.status}`)
   const bytes = Buffer.from(await r.arrayBuffer())
   if (bytes.length < 1000 || bytes.toString('latin1', 4, 8) !== 'ftyp') throw new Error('Arquivo recebido não é MP4')
-  // Sem a trilha o vídeo ainda serve ao cliente; falha aqui não pode travar a entrega.
-  const final = await addMusic(bytes, Number(v.duration)).catch((e) => { console.error('Trilha', order.code, e.message); return bytes })
+  const final = await montar(bytes, { childName: order.child_name, duration: Number(v.duration) })
   const path = `${order.id}.mp4`
-  await store.upload(path, final)
-  if (await store.rpc('ne_complete', { p_id: order.id, p_path: path, p_duration: v.duration || null })) await notify(order)
-  return 'ready'
+  await store.upload(path, final.bytes)
+  await store.rpc('ne_complete', { p_id: order.id, p_path: path, p_duration: final.duration })
+  return 'checking' // só vai ao cliente depois da conferência no painel
 }
 
-async function notify(order) {
+export async function notify(order) {
   const c = cfg()
   if (!c.resendKey || !c.emailFrom || !(await store.rpc('ne_claim_email', { p_id: order.id }))) return
   try {

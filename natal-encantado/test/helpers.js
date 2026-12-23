@@ -1,8 +1,17 @@
 import { PGlite } from '@electric-sql/pglite'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import ffmpeg from 'ffmpeg-static'
 import { createServer } from 'node:http'
 import { createHmac } from 'node:crypto'
 import { useStore } from '../lib/store.js'
+
+// Clipe sintético de 4 s, só para exercitar a montagem de verdade.
+const tmp = mkdtempSync(join(tmpdir(), 'ne-t-'))
+execFileSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=270x480:r=25:d=4', '-f', 'lavfi', '-i', 'sine=300:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', join(tmp, 's.mp4')])
+export const SAMPLE = readFileSync(join(tmp, 's.mp4'))
 
 export async function pgStore() {
   const db = new PGlite()
@@ -27,8 +36,8 @@ export async function pgStore() {
 const body = (req) => new Promise((ok) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => ok(b ? JSON.parse(b) : {})) })
 
 /** Simula Mercado Pago e HeyGen. NÃO substitui o teste no sandbox real. */
-export async function mocks({ mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(2000)]) } = {}) {
-  const st = { payments: new Map(), byKey: new Map(), videos: new Map(), heygenMode: 'ok', submits: 0, keys: [], bodies: [] }
+export async function mocks({ mp4 = SAMPLE } = {}) {
+  const st = { payments: new Map(), byKey: new Map(), videos: new Map(), heygenMode: 'ok', balance: 100, voice: 4, tts: 0, ttsFail: false, submits: 0, keys: [], bodies: [] }
   const srv = createServer(async (req, res) => {
     const send = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)) }
     const b = req.method === 'POST' ? await body(req) : null
@@ -44,6 +53,8 @@ export async function mocks({ mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), B
     }
     let m
     if ((m = req.url.match(/^\/v1\/payments\/(\w+)/))) return st.payments.has(m[1]) ? send(200, st.payments.get(m[1])) : send(404, {})
+    if (req.url === '/v3/users/me') return send(200, { data: { wallet: { remaining_balance: st.balance } } })
+    if (req.url === '/v3/models/audio/tts') { st.tts++; return st.ttsFail ? send(429, { error: { message: 'limite' } }) : send(200, { data: { audio_url: 'https://voz.test/a.wav', duration: st.voice } }) }
     if (req.url === '/v3/videos') {
       st.submits++; st.keys.push(req.headers['idempotency-key'])
       if (st.heygenMode === '429') return send(429, { error: { message: 'limite' } })
@@ -61,11 +72,11 @@ export async function mocks({ mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), B
   const base = `http://127.0.0.1:${srv.address().port}`
   Object.assign(process.env, { MP_API_BASE: base, HEYGEN_API_BASE: base })
   return { st, base, close: () => srv.close(),
-    finishVideos: () => { for (const v of st.videos.values()) if (v.status === 'processing') Object.assign(v, { status: 'completed', duration: 48, video_url: base + '/file.mp4' }) } }
+    finishVideos: () => { for (const v of st.videos.values()) if (v.status === 'processing') Object.assign(v, { status: 'completed', duration: 4, video_url: base + '/file.mp4' }) } }
 }
 
 export const testEnv = () => Object.assign(process.env, {
-  SALES_OPEN: 'true', PRICE_CENTS: '1990', SITE_URL: 'https://exemplo.test', MP_ACCESS_TOKEN: 'TEST-mp-secreto', MP_WEBHOOK_SECRET: 'whsec',
+  SALES_OPEN: 'true', PRICE_ENCANTADO_CENTS: '1990', PRICE_PREMIUM_CENTS: '2990', MAX_OPEN_ORDERS: '50', MAX_ORDERS_PER_DAY: '50', SITE_URL: 'https://exemplo.test', MP_ACCESS_TOKEN: 'TEST-mp-secreto', MP_WEBHOOK_SECRET: 'whsec',
   HEYGEN_API_KEY: 'hg-secreto', HEYGEN_AVATAR_ID: 'av', HEYGEN_VOICE_ID: 'vz', DAILY_BUDGET_USD: '20', REVIEW_ALL: 'false',
   ADMIN_TOKEN: 'admin-token-de-teste-1234567890', CRON_SECRET: 'cron-segredo', RESEND_API_KEY: '', META_PIXEL_ID: '', MP_REQUIRE_LIVE: 'false' })
 
@@ -78,4 +89,4 @@ export async function invoke(fn, { method = 'GET', headers = {}, query = {}, bod
 
 export const sign = (id, secret = 'whsec', ts = Date.now()) => ({ 'x-request-id': 'r1',
   'x-signature': `ts=${ts},v1=${createHmac('sha256', secret).update(`id:${id};request-id:r1;ts:${ts};`).digest('hex')}` })
-export const pedido = (o = {}) => ({ childName: 'Miguel', pronunciation: '', achievement: 'aprendeu a ler', message: '', email: 'resp@exemplo.test', adult: true, ...o })
+export const pedido = (o = {}) => ({ tier: 'encantado', childName: 'Miguel', pronunciation: '', achievement: 'aprendeu a ler', message: '', email: 'resp@exemplo.test', adult: true, ...o })

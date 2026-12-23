@@ -1,8 +1,9 @@
-import { buildScript } from './roteiro.js'
+import { buildScript, FALA_FIXA, PLANOS } from './roteiro.js'
 import { initTracking, track } from './tracking.js'
 const $ = (id) => document.getElementById(id)
-const form = $('form'), FIELDS = ['childName', 'pronunciation', 'achievement', 'message', 'email', 'adult']
+const form = $('form'), FIELDS = ['childName', 'pronunciation', 'achievement', 'detail', 'message', 'email', 'adult']
 const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const tier = () => form.elements.tier.value
 let conf = null, token = null, timer = null, purchased = false
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props)
 
@@ -15,18 +16,19 @@ fetch('media/demo.mp4', { method: 'HEAD' }).then((r) => {
 }).catch(() => {})
 
 function preview() {
-  const val = (id) => $(id).value.trim().replace(/\s+/g, ' ')
-  const name = val('childName') || 'Miguel', ach = val('achievement').replace(/^(que\s+)?você\s+/i, '').replace(/[.!]+$/, '') || 'aprendeu a andar de bicicleta'
-  const msg = val('message')
-  const text = buildScript({ childName: name, pronunciation: '', achievement: ach, message: msg })
-  const marks = [name, ach.charAt(0).toLowerCase() + ach.slice(1), msg && msg.charAt(0).toUpperCase() + msg.slice(1)].filter(Boolean)
-  const out = []; let i = 0
-  while (i < text.length) {
-    const hits = marks.map((m) => [text.indexOf(m, i), m]).filter(([p]) => p >= 0).sort((a, b) => a[0] - b[0] || b[1].length - a[1].length)
-    if (!hits.length) break
-    const [p, m] = hits[0]; out.push(text.slice(i, p), el('mark', m)); i = p + m.length
-  }
-  $('preview').replaceChildren(...out, text.slice(i))
+  const val = (id) => $(id).value.trim().replace(/\s+/g, ' '), t = tier(), premium = t === 'premium'
+  const phrase = (id, ex) => val(id).replace(/^(que\s+)?você\s+/i, '').replace(/[.!]+$/, '') || ex
+  document.querySelectorAll('[data-premium]').forEach((n) => (n.hidden = !premium))
+  const text = buildScript({ tier: t, childName: val('childName') || 'Miguel', achievement: phrase('achievement', 'aprendeu a andar de bicicleta'),
+    detail: premium && phrase('detail', 'cuida muito bem do seu irmãozinho'), message: premium && val('message') })
+  $('preview').replaceChildren(el('mark', text), ' ' + FALA_FIXA)
+  label()
+}
+function label() {
+  if (!conf || form.dataset.busy) return
+  const price = money(conf.prices[tier()]), open = conf.pix || conf.manual
+  $('submit').disabled = !open
+  $('submit').textContent = open ? (conf.pix ? `Pagar ${price} com Pix` : `Pedir por ${price}`) : 'As vendas abrem em breve'
 }
 form.addEventListener('input', preview); preview()
 
@@ -67,8 +69,8 @@ async function poll() {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault(); showErrors(); $('form-error').textContent = ''
-  const b = $('submit'), label = b.textContent; b.disabled = true; b.textContent = 'Criando pedido…'
-  const body = Object.fromEntries(FIELDS.map((f) => [f, f === 'adult' ? $(f).checked : $(f).value]))
+  const b = $('submit'); form.dataset.busy = '1'; b.disabled = true; b.textContent = 'Criando pedido…'
+  const body = { tier: tier(), ...Object.fromEntries(FIELDS.map((f) => [f, f === 'adult' ? $(f).checked : $(f).value])) }
   try {
     const r = await fetch('api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const o = await r.json()
@@ -77,15 +79,13 @@ form.addEventListener('submit', async (e) => {
     track('InitiateCheckout', { value: o.amountCents / 100, currency: 'BRL' }, o.code + '-c')
     if (!o.paid) timer = setInterval(poll, 5000)
   } catch { $('form-error').textContent = 'Sem conexão. Confira sua internet e tente de novo.' }
-  finally { b.disabled = false; b.textContent = label }
+  finally { delete form.dataset.busy; label() }
 })
 
 try {
   conf = await (await fetch('api/config')).json()
-  const price = money(conf.priceCents), open = conf.pix || conf.manual
-  document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = price))
-  $('submit').disabled = !open
-  $('submit').textContent = open ? (conf.pix ? `Pagar ${price} com Pix` : 'Fazer pedido') : 'As vendas abrem em breve'
+  document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = money(conf.prices[n.dataset.price])))
+  label()
   if (conf.deliveryText) { $('delivery').textContent = conf.deliveryText; $('faq-delivery').textContent = conf.deliveryText }
   const s = $('support')
   if (conf.whatsapp || conf.supportEmail) { s.href = conf.whatsapp ? `https://wa.me/${conf.whatsapp}` : `mailto:${conf.supportEmail}`; s.hidden = false }

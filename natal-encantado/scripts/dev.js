@@ -10,7 +10,7 @@ const PORT = Number(process.env.PORT || 3000), pub = new URL('../public', import
 testEnv()
 const sample = process.env.SAMPLE_MP4
 const m = await mocks(sample ? { mp4: await readFile(sample) } : {}), s = await pgStore()
-Object.assign(process.env, { SITE_URL: `http://localhost:${PORT}`, REVIEW_ALL: process.env.DEV_REVIEW || 'false', DELIVERY_TEXT: 'Simulação local' })
+Object.assign(process.env, { SITE_URL: `http://localhost:${PORT}`, REVIEW_ALL: 'false', DELIVERY_TEXT: 'Simulação local' })
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 const csp = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url))).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value
 

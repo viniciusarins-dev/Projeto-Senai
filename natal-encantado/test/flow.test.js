@@ -11,7 +11,7 @@ import hgHook from '../api/webhooks/heygen.js'
 let s, m
 before(async () => { testEnv(); m = await mocks(); s = await pgStore() })
 after(() => m.close())
-beforeEach(async () => { testEnv(); m.st.heygenMode = 'ok'; m.st.submits = 0; m.st.videos.clear(); await s.db.exec('truncate ne_orders, ne_spend cascade') })
+beforeEach(async () => { testEnv(); Object.assign(m.st, { heygenMode: 'ok', submits: 0, balance: 100, voice: 4, tts: 0, ttsFail: false }); s.files.clear(); m.st.videos.clear(); await s.db.exec('truncate ne_orders, ne_spend cascade') })
 
 const create = (o) => invoke(orders, { method: 'POST', body: pedido(o) })
 const see = (token) => invoke(orders, { headers: { 'x-order-token': token } })
@@ -30,6 +30,11 @@ test('fluxo completo: pedido → Pix → webhook → vídeo → entrega privada'
   assert.equal(m.st.submits, 1); assert.equal((await see(c.body.token)).body.status, 'rendering')
   m.finishVideos()
   await invoke(hgHook, { method: 'POST', body: {} })
+  const w = await see(c.body.token), r = await row()
+  assert.equal(w.body.status, 'checking'); assert.equal(w.body.video, null, 'cliente não vê antes da conferência')
+  assert.ok(Math.abs(Number(r.duration_s) - 36.8) < 0.5, `duração ${r.duration_s}`); assert.equal(Number(r.est_cost_usd), 0.2)
+  assert.ok((await adm({ action: 'preview', id: r.id })).body.url)
+  await adm({ action: 'deliver', id: r.id })
   const v = await see(c.body.token)
   assert.equal(v.body.status, 'ready'); assert.ok(v.body.video.play); assert.equal(s.files.size, 1)
   assert.equal((await see('x'.repeat(32))).status, 404)
@@ -81,12 +86,12 @@ test('limite 429 tenta de novo sem contar gasto; 500 ambíguo não reenvia', asy
   await adm({ action: 'process' }); assert.equal((await row()).status, 'rendering')
 })
 test('teto diário segura a fila', async () => {
-  process.env.DAILY_BUDGET_USD = '0.5'
+  process.env.DAILY_BUDGET_USD = '0.3'
   await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid)
   assert.equal(m.st.submits, 0); assert.equal((await row()).status, 'queued')
 })
 test('conteúdo sinalizado e REVIEW_ALL esperam aprovação', async () => {
-  await create({ message: 'seu burro' }); const pid = (await row()).payment_id; approve(pid); await hook(pid)
+  await create({ tier: 'premium', detail: 'cuida do irmão', message: 'seu burro' }); const pid = (await row()).payment_id; approve(pid); await hook(pid)
   const r = await row(); assert.equal(r.status, 'review'); assert.equal(m.st.submits, 0)
   await adm({ action: 'approve', id: r.id, script: 'Ho, ho, ho! Roteiro corrigido.' }); await adm({ action: 'process' })
   assert.equal(m.st.submits, 1); assert.equal((await row()).script, 'Ho, ho, ho! Roteiro corrigido.')
@@ -95,9 +100,9 @@ test('atendimento manual: pago à mão + vídeo criado à mão', async () => {
   process.env.MP_ACCESS_TOKEN = ''; process.env.WHATSAPP_NUMBER = '5500000000000'
   const c = await create(); assert.equal(c.status, 201); assert.equal(c.body.pix, null)
   const { id } = await row(); process.env.REVIEW_ALL = 'true'
-  await adm({ action: 'mark_paid', id }); m.st.videos.set('video-manual-1', { status: 'processing' }); m.finishVideos()
+  assert.equal((await adm({ action: 'mark_paid', id })).body.changed, true); m.st.videos.set('video-manual-1', { status: 'processing' }); m.finishVideos()
   await adm({ action: 'attach_video', id, videoId: 'video-manual-1' })
-  assert.equal((await see(c.body.token)).body.status, 'ready'); assert.equal(m.st.submits, 0)
+  assert.equal((await see(c.body.token)).body.status, 'checking'); assert.equal(m.st.submits, 0)
   process.env.WHATSAPP_NUMBER = ''
 })
 test('reembolso impede entrega; vendas fechadas recusam pedido', async () => {
@@ -119,7 +124,7 @@ test('painel e cron exigem segredo; config pública não vaza chaves', async () 
   for (const k of ['TEST-mp-secreto', 'whsec', 'hg-secreto', 'admin-token', 'cron-segredo']) assert.ok(!t.includes(k))
 })
 test('expurgo apaga dados pessoais e o arquivo', async () => {
-  await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid); m.finishVideos(); await adm({ action: 'process' })
+  await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid); m.finishVideos(); await adm({ action: 'process' }); await adm({ action: 'deliver', id: (await row()).id })
   await s.db.exec("update ne_orders set completed_at = now() - interval '31 days'")
   const r = await invoke(cron, { headers: { authorization: 'Bearer cron-segredo' } })
   assert.equal(r.body.purged, 1); const o = await row(); assert.equal(o.child_name, '-'); assert.equal(o.email, '-'); assert.equal(o.script, '-')
@@ -130,4 +135,33 @@ test('banco: anon não lê tabelas nem chama funções; service_role chama', asy
     await assert.rejects(s.db.exec(`set role anon; ${q}`), /permission denied/); await s.db.exec('reset role')
   }
   await s.db.exec('set role service_role; select ne_admin_list(); reset role')
+})
+test('Premium: preço, roteiro e campos próprios; Encantado ignora campos extras', async () => {
+  assert.equal((await create({ tier: 'premium' })).status, 422)
+  const p = await create({ tier: 'premium', detail: 'cuida do irmão', message: 'a vovó te ama' })
+  assert.equal(p.body.amountCents, 2990); assert.match(p.body.script, /Também me contaram que você cuida do irmão\. A vovó te ama\./)
+  const e = await create({ detail: 'cuida do irmão', message: 'a vovó te ama' })
+  assert.equal(e.body.amountCents, 1990); assert.doesNotMatch(e.body.script, /irmão|vovó/)
+})
+test('Pix do Encantado não libera um Premium', async () => {
+  await create({ tier: 'premium', detail: 'cuida do irmão' }); const pid = (await row()).payment_id
+  approve(pid, { transaction_amount: 19.9 }); await hook(pid); assert.equal((await row()).paid_at, null)
+})
+test('fala longa demais para antes de gerar vídeo e não conta gasto', async () => {
+  m.st.voice = 30; await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid)
+  const r = await row(); assert.equal(r.status, 'needs_attention'); assert.equal(m.st.submits, 0); assert.equal(Number(r.est_cost_usd), 0)
+})
+test('vagas: limite aberto, simultâneo, e saldo da HeyGen', async () => {
+  process.env.MAX_OPEN_ORDERS = '2'
+  const r = await Promise.all(['Ana', 'Bia', 'Caio', 'Davi'].map((childName, i) => create({ childName, email: `r${i}@exemplo.test` })))
+  assert.deepEqual(r.map((x) => x.status).sort(), [201, 201, 409, 409])
+  await s.db.exec('truncate ne_orders, ne_spend cascade'); process.env.MAX_OPEN_ORDERS = '50'; m.st.balance = 0.87
+  assert.equal((await create()).status, 201); assert.equal((await create({ childName: 'Ana' })).status, 409)
+})
+test('refazer usa outra chave na HeyGen; avisos simultâneos montam uma vez', async () => {
+  await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid); m.finishVideos()
+  await Promise.all([1, 2, 3].map(() => invoke(hgHook, { method: 'POST', body: {} })))
+  let r = await row(); assert.equal(r.status, 'checking')
+  await adm({ action: 'retry', id: r.id, script: r.script }); await adm({ action: 'process' })
+  r = await row(); assert.equal(r.status, 'rendering'); assert.equal(new Set(m.st.keys.slice(-2)).size, 2)
 })
