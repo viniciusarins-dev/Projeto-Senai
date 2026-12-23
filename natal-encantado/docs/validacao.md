@@ -34,3 +34,12 @@ Gerações gratuitas de voz usadas: 2 de 3.
 | Volume dos dois trechos | -15,7 LUFS em ambos |
 | Montagem | 8 a 10 s nesta máquina, de 4 núcleos; não medida na Vercel |
 | Cobrança da HeyGen | US$ 3,00/min, pelos segundos gerados; nenhum mínimo encontrado na documentação |
+
+## Mercado Pago, ambiente de testes (API real)
+
+Pix de R$ 19,90 criado pelo código do projeto com `live_mode: false`: QR Code e copia e cola recebidos, consulta e referência corretas, chamada repetida devolveu a mesma cobrança. Cobrança cancelada em seguida.
+Falta testar: webhook com o site publicado e um Pix de produção pago de verdade.
+
+## Supabase real
+
+Projeto `xhnbvgegmqngjsjtyjor`. Sem acesso público a tabelas e funções, bucket privado, pagamento repetido ignorado, venda recusada sem saldo (teste desfeito ao final). Falta testar envio de vídeo ao storage.
