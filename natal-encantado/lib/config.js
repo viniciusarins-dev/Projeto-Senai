@@ -20,7 +20,7 @@ export const cfg = () => {
     heygenAvatar: e.HEYGEN_AVATAR_ID || '',
     heygenVoice: e.HEYGEN_VOICE_ID || '',
     heygenRatio: e.HEYGEN_ASPECT_RATIO || '9:16',
-    heygenEngine: e.HEYGEN_ENGINE || 'avatar_iv',
+    heygenEngine: e.HEYGEN_ENGINE || 'heygen-avatar-6-turbo',
     heygenSpeed: Number(e.HEYGEN_SPEED || 1),
     heygenBase: e.HEYGEN_API_BASE || 'https://api.heygen.com',
     usdPerMinute: Number(e.HEYGEN_USD_PER_MINUTE || 3),

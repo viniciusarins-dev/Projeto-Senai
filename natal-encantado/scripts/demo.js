@@ -27,7 +27,7 @@ if (cmd === 'vozes') show(await api('/v3/models/audio/voices?type=public&languag
 else if (cmd === 'avatar') await paid('/v3/avatars', { type: 'prompt', name: 'Papai Noel - Natal Encantado', prompt: PROMPT, aspect_ratio: '9:16' })
 else if (cmd === 'look') show(await api('/v3/avatars/looks/' + a))
 else if (cmd === 'video' && a && b) await paid('/v3/videos', { type: 'avatar', avatar_id: a, voice_id: b, script: SCRIPT, title: 'NE demo', resolution: '1080p', aspect_ratio: '9:16',
-  engine: { type: 'avatar_iv' }, expressiveness: 'medium', motion_prompt: 'warm gentle nods, small friendly hand gestures, steady eye contact with the camera', voice_settings: { speed: Number(speed) } })
+  engine: { type: 'heygen-avatar-6-turbo' }, motion_prompt: 'warm gentle nods, small friendly hand gestures, steady eye contact with the camera', voice_settings: { speed: Number(speed) } })
 else if (cmd === 'esperar' && a) {
   const t0 = Date.now()
   for (;;) {
