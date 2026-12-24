@@ -3,6 +3,7 @@ export const cfg = () => {
   const e = process.env
   return {
     salesOpen: bool(e.SALES_OPEN),
+    premiumOpen: bool(e.PREMIUM_OPEN), // só depois de um Premium real aprovado
     prices: { encantado: Number(e.PRICE_ENCANTADO_CENTS || 1990), premium: Number(e.PRICE_PREMIUM_CENTS || 2990) },
     maxOpen: Number(e.MAX_OPEN_ORDERS || 5),
     maxDay: Number(e.MAX_ORDERS_PER_DAY || 10),
@@ -12,6 +13,7 @@ export const cfg = () => {
     supportEmail: e.SUPPORT_EMAIL || '',
     sellerName: e.SELLER_NAME || '',
     sellerDoc: e.SELLER_DOC || '',
+    sellerAddress: e.SELLER_ADDRESS || '',
     supabaseUrl: (e.SUPABASE_URL || '').replace(/\/$/, ''),
     supabaseKey: e.SUPABASE_SERVICE_ROLE_KEY || '',
     mpToken: e.MP_ACCESS_TOKEN || '',
@@ -29,6 +31,9 @@ export const cfg = () => {
     reviewAll: e.REVIEW_ALL === 'true',
     resendKey: e.RESEND_API_KEY || '',
     emailFrom: e.EMAIL_FROM || '',
+    gmailUser: e.GMAIL_USER || '',
+    gmailPass: (e.GMAIL_APP_PASSWORD || '').replace(/\s/g, ''),
+    smtpUrl: e.SMTP_URL || 'smtps://smtp.gmail.com:465',
     adminToken: e.ADMIN_TOKEN || '',
     cronSecret: e.CRON_SECRET || '',
     pixelId: /^\d+$/.test(e.META_PIXEL_ID || '') ? e.META_PIXEL_ID : '',

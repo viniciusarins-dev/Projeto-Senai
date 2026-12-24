@@ -8,8 +8,9 @@ async function load() {
   if (r.status === 404) { box.replaceChildren(el('p', 'Não encontramos este pedido. Confira se o link está completo.')); return false }
   if (!r.ok) return true
   const o = await r.json()
-  if (o.status === last) return o.status !== 'ready'
-  last = o.status
+  const now = o.status + o.expired
+  if (now === last) return o.status !== 'ready' && !o.expired
+  last = now
   if (o.video) {
     title.textContent = 'O vídeo está pronto'
     box.replaceChildren(el('p', `Pedido ${o.code}. Assista antes de mostrar para a criança.`), el('video', '', { src: o.video.play, controls: true, playsInline: true }),
@@ -21,7 +22,7 @@ async function load() {
   if (o.pix) parts.push(el('p', 'Pix copia e cola:'), el('textarea', '', { value: o.pix.code, readOnly: true, rows: 4, style: 'width:100%;margin-top:.5rem' }))
   if (o.paid && o.status !== 'refunded') parts.push(el('p', 'Esta página se atualiza sozinha. Você pode fechá-la e voltar por este mesmo link.'))
   box.replaceChildren(...parts)
-  return !['cancelled', 'refunded'].includes(o.status)
+  return !o.expired && !['cancelled', 'refunded'].includes(o.status)
 }
 const loop = async () => { if (document.hidden || await load()) setTimeout(loop, 10000) }
 loop()

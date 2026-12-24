@@ -6,7 +6,10 @@ const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', curr
 const tier = () => form.elements.tier.value
 // Só existe na aba em que o dono entrou no painel; permite o pedido de validação com vendas fechadas.
 const owner = (() => { try { const t = sessionStorage.getItem('ne-admin'); return t ? { authorization: 'Bearer ' + t } : {} } catch { return {} } })()
-let conf = null, token = null, timer = null, purchased = false
+let conf = null, token = null, timer = null
+// O celular pode recarregar a página enquanto a pessoa paga no app do banco: o pedido desta aba é retomado.
+const aba = (v) => { try { if (v === undefined) return sessionStorage.getItem('ne-pedido'); v ? sessionStorage.setItem('ne-pedido', v) : sessionStorage.removeItem('ne-pedido') } catch {} return null }
+const visita = Math.random().toString(36).slice(2, 12) // sorteado a cada visita, sem ligação com a pessoa
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props)
 
 // O arquivo só é baixado depois do toque; a capa já vem na página.
@@ -27,9 +30,9 @@ function preview() {
 }
 function label() {
   if (!conf || form.dataset.busy) return
-  const price = money(conf.prices[tier()]), open = conf.pix || conf.manual
+  const price = money(conf.prices[tier()]), plan = conf.plans?.[tier()] ?? 'open', open = (conf.pix || conf.manual) && plan === 'open'
   $('submit').disabled = !open
-  $('submit').textContent = open ? (conf.pix ? `Pagar ${price} com Pix` : `Pedir por ${price}`) : 'As vendas abrem em breve'
+  $('submit').textContent = (conf.pix || conf.manual) && !open ? (plan === 'soon' ? 'Premium disponível em breve' : 'Vagas esgotadas no momento') : open ? (conf.pix ? `Pagar ${price} com Pix` : `Pedir por ${price}`) : 'As vendas abrem em breve'
 }
 form.addEventListener('input', preview); preview()
 
@@ -46,8 +49,13 @@ function render(o) {
   const keep = el('p', 'Guarde este link: '); keep.append(link)
   if (o.paid) {
     box.replaceChildren(el('h3', 'Pagamento confirmado'), el('p', `Pedido ${o.code}. ${o.label}.`), keep)
-    if (!purchased) { purchased = true; track('Purchase', { value: o.amountCents / 100, currency: 'BRL' }, o.code) }
-    clearInterval(timer); return
+    track('Purchase', { value: o.amountCents / 100, currency: 'BRL' }, o.code)
+    clearInterval(timer); aba(null); return
+  }
+  if (o.expired) {
+    const again = el('button', 'Fazer novo pedido', { className: 'cta', type: 'button' }); again.onclick = () => { box.hidden = true; form.hidden = false; form.scrollIntoView() }
+    box.replaceChildren(el('h3', 'O Pix venceu'), el('p', `O pedido ${o.code} não foi pago a tempo. Nada foi cobrado.`), again)
+    clearInterval(timer); aba(null); return
   }
   if (o.pix) {
     const area = el('textarea', '', { className: 'code', readOnly: true, rows: 4, value: o.pix.code }); area.setAttribute('aria-label', 'Código Pix copia e cola')
@@ -65,7 +73,7 @@ function render(o) {
 async function poll() {
   if (document.hidden) return
   const r = await fetch('api/orders', { headers: { 'x-order-token': token } }).catch(() => null)
-  if (r?.ok) { const o = await r.json(); if (o.paid) render(o) }
+  if (r?.ok) { const o = await r.json(); if (o.paid || o.expired) render(o) }
 }
 
 form.addEventListener('submit', async (e) => {
@@ -76,7 +84,7 @@ form.addEventListener('submit', async (e) => {
     const r = await fetch('api/orders', { method: 'POST', headers: { 'content-type': 'application/json', ...owner }, body: JSON.stringify(body) })
     const o = await r.json()
     if (!r.ok) { showErrors(o.fields); $('form-error').textContent = o.error; return }
-    token = o.token; form.hidden = true; $('pay').hidden = false; render(o); $('pay').focus()
+    token = o.token; aba(token); form.hidden = true; $('pay').hidden = false; render(o); $('pay').focus()
     track('InitiateCheckout', { value: o.amountCents / 100, currency: 'BRL' }, o.code + '-c')
     if (!o.paid) timer = setInterval(poll, 5000)
   } catch { $('form-error').textContent = 'Sem conexão. Confira sua internet e tente de novo.' }
@@ -95,6 +103,11 @@ try {
   }
   const s = $('support')
   if (conf.whatsapp || conf.supportEmail) { s.href = conf.whatsapp ? `https://wa.me/${conf.whatsapp}` : `mailto:${conf.supportEmail}`; s.hidden = false }
-  $('seller').textContent = [conf.sellerName, conf.sellerDoc].filter(Boolean).join(', ')
+  $('seller').textContent = [conf.sellerName, conf.sellerDoc, conf.sellerAddress, conf.supportEmail].filter(Boolean).join(', ')
   initTracking(conf.pixelId)
+  new IntersectionObserver((es, ob) => { if (es.some((e) => e.isIntersecting)) { ob.disconnect(); track('ViewContent', { value: conf.prices.encantado / 100, currency: 'BRL' }, visita + '-v') } }).observe($('pedido'))
+  if ((token = aba())) {
+    const r = await fetch('api/orders', { headers: { 'x-order-token': token } }), o = r.ok && await r.json()
+    if (o && (o.paid || o.pix)) { form.hidden = true; $('pay').hidden = false; render(o); if (!o.paid) timer = setInterval(poll, 5000) } else aba(null)
+  }
 } catch { $('submit').textContent = 'Pedidos indisponíveis agora' }

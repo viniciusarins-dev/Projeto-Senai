@@ -22,6 +22,8 @@ export async function createPix(order) {
       transaction_amount: order.amount_cents / 100,
       description: `Natal Encantado - pedido ${order.code}`, // sem nome da criança
       payment_method_id: 'pix',
+      // O Pix vence antes da reserva da vaga (40 min): ninguém paga sem haver capacidade. O mínimo do Mercado Pago é 30.
+      date_of_expiration: new Date(Date.now() + 32 * 60e3).toISOString().replace('Z', '+00:00'),
       external_reference: order.id,
       // Só o formato novo: o antigo (IPN) não tem assinatura verificável e seria recusado com 401.
       notification_url: `${c.siteUrl}/api/webhooks/mercadopago?source_news=webhooks`,

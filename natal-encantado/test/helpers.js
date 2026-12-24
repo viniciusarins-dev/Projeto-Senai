@@ -18,6 +18,7 @@ export async function pgStore() {
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema public to anon, authenticated, service_role;')
   await db.exec(readFileSync(new URL('../supabase/migrations/0001_natal_encantado.sql', import.meta.url), 'utf8'))
   await db.exec(readFileSync(new URL('../supabase/migrations/0002_conferencia_por_minuto.sql', import.meta.url), 'utf8'))
+  await db.exec(readFileSync(new URL('../supabase/migrations/0004_capacidade.sql', import.meta.url), 'utf8'))
   await db.exec('create schema vault; create table vault.decrypted_secrets(name text, decrypted_secret text)') // no Supabase o Vault já existe
   const files = new Map()
   const s = {
@@ -55,7 +56,7 @@ export async function mocks({ mp4 = SAMPLE } = {}) {
     }
     let m
     if ((m = req.url.match(/^\/v1\/payments\/(\w+)/))) return st.payments.has(m[1]) ? send(200, st.payments.get(m[1])) : send(404, {})
-    if (req.url === '/v3/users/me') return send(200, { data: { wallet: { remaining_balance: st.balance } } })
+    if (req.url === '/v3/users/me') return st.balance == null ? send(500, {}) : send(200, { data: { wallet: { remaining_balance: st.balance } } })
     if (req.url === '/v3/models/audio/tts') { st.tts++; return st.ttsFail ? send(429, { error: { message: 'limite' } }) : send(200, { data: { audio_url: 'https://voz.test/a.wav', duration: st.voice } }) }
     if (req.url === '/v3/videos') {
       st.submits++; st.keys.push(req.headers['idempotency-key'])
@@ -78,9 +79,9 @@ export async function mocks({ mp4 = SAMPLE } = {}) {
 }
 
 export const testEnv = () => Object.assign(process.env, {
-  SALES_OPEN: 'true', PRICE_ENCANTADO_CENTS: '1990', PRICE_PREMIUM_CENTS: '2990', MAX_OPEN_ORDERS: '50', MAX_ORDERS_PER_DAY: '50', SITE_URL: 'https://exemplo.test', MP_ACCESS_TOKEN: 'TEST-mp-secreto', MP_WEBHOOK_SECRET: 'whsec',
+  SALES_OPEN: 'true', PREMIUM_OPEN: 'true', PRICE_ENCANTADO_CENTS: '1990', PRICE_PREMIUM_CENTS: '2990', MAX_OPEN_ORDERS: '50', MAX_ORDERS_PER_DAY: '50', SITE_URL: 'https://exemplo.test', MP_ACCESS_TOKEN: 'TEST-mp-secreto', MP_WEBHOOK_SECRET: 'whsec',
   HEYGEN_API_KEY: 'hg-secreto', HEYGEN_AVATAR_ID: 'av', HEYGEN_VOICE_ID: 'vz', DAILY_BUDGET_USD: '20', REVIEW_ALL: 'false',
-  ADMIN_TOKEN: 'admin-token-de-teste-1234567890', CRON_SECRET: 'cron-segredo', RESEND_API_KEY: '', META_PIXEL_ID: '', MP_REQUIRE_LIVE: 'false' })
+  ADMIN_TOKEN: 'admin-token-de-teste-1234567890', CRON_SECRET: 'cron-segredo', RESEND_API_KEY: '', GMAIL_USER: '', GMAIL_APP_PASSWORD: '', META_PIXEL_ID: '', MP_REQUIRE_LIVE: 'false' })
 
 export async function invoke(fn, { method = 'GET', headers = {}, query = {}, body } = {}) {
   let status = 200, out

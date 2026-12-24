@@ -2,6 +2,7 @@ import { cfg, videoReady } from './config.js'
 import { store } from './store.js'
 import { createSpeech, createVideo, getVideo } from './heygen.js'
 import { getPayment } from './mercadopago.js'
+import { mailReady, sendMail } from './email.js'
 import { montar } from './montagem.js'
 import { PLANOS } from '../public/roteiro.js'
 
@@ -63,19 +64,24 @@ async function finish(order, v) {
   const path = `${order.id}.mp4`
   await store.upload(path, final.bytes)
   await store.rpc('ne_complete', { p_id: order.id, p_path: path, p_duration: final.duration })
+  await avisarDono(order)
   return 'checking' // só vai ao cliente depois da conferência no painel
+}
+
+// O prazo publicado depende de alguém conferir logo. Uma falha aqui não atrapalha o pedido.
+async function avisarDono({ code }) {
+  const c = cfg()
+  if (!c.gmailUser || !mailReady(c)) return
+  await sendMail({ to: c.gmailUser, subject: `Conferir vídeo ${code}`, text: `O vídeo do pedido ${code} está pronto para conferência:\n${c.siteUrl}/admin.html` })
+    .catch((e) => console.error('Aviso ao dono', code, e.message))
 }
 
 export async function notify(order) {
   const c = cfg()
-  if (!c.resendKey || !c.emailFrom || !(await store.rpc('ne_claim_email', { p_id: order.id }))) return
+  if (!mailReady(c) || !(await store.rpc('ne_claim_email', { p_id: order.id }))) return
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { authorization: `Bearer ${c.resendKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: c.emailFrom, to: [order.email], subject: 'Seu vídeo do Papai Noel está pronto',
-        text: `Olá!\n\nO vídeo do pedido ${order.code} está pronto. Assista e baixe aqui:\n${c.siteUrl}/pedido.html#${order.token}\n\nO link é pessoal e fica disponível por 30 dias.\n\nNatal Encantado` }),
-      signal: AbortSignal.timeout(10000) })
-    if (!r.ok) throw new Error(String(r.status))
+    await sendMail({ to: order.email, subject: 'Seu vídeo do Papai Noel está pronto',
+      text: `Olá!\n\nO vídeo do pedido ${order.code} está pronto. Assista e baixe aqui:\n${c.siteUrl}/pedido.html#${order.token}\n\nO link é pessoal e fica disponível por 30 dias.\n\nNatal Encantado` })
   } catch (e) {
     console.error('Falha no e-mail do pedido', order.code, e.message)
     await store.rpc('ne_release_email', { p_id: order.id })

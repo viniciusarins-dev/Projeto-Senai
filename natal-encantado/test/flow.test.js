@@ -6,12 +6,14 @@ import config from '../api/config.js'
 import admin from '../api/admin.js'
 import cron from '../api/cron.js'
 import mpHook from '../api/webhooks/mercadopago.js'
+import { forget } from '../lib/capacidade.js'
+import { createServer } from 'node:net'
 import hgHook from '../api/webhooks/heygen.js'
 
 let s, m
 before(async () => { testEnv(); m = await mocks(); s = await pgStore() })
 after(() => m.close())
-beforeEach(async () => { testEnv(); Object.assign(m.st, { heygenMode: 'ok', submits: 0, balance: 100, voice: 4, tts: 0, ttsFail: false }); s.files.clear(); m.st.videos.clear(); await s.db.exec('truncate ne_orders, ne_spend cascade') })
+beforeEach(async () => { testEnv(); forget(); Object.assign(m.st, { heygenMode: 'ok', submits: 0, balance: 100, voice: 4, tts: 0, ttsFail: false }); s.files.clear(); m.st.videos.clear(); await s.db.exec('truncate ne_orders, ne_spend cascade') })
 
 const create = (o) => invoke(orders, { method: 'POST', body: pedido(o) })
 const see = (token) => invoke(orders, { headers: { 'x-order-token': token } })
@@ -86,8 +88,7 @@ test('limite 429 tenta de novo sem contar gasto; 500 ambíguo não reenvia', asy
   await adm({ action: 'process' }); assert.equal((await row()).status, 'rendering')
 })
 test('teto diário segura a fila', async () => {
-  process.env.DAILY_BUDGET_USD = '0.3'
-  await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid)
+  await create(); process.env.DAILY_BUDGET_USD = '0.3'; const pid = (await row()).payment_id; approve(pid); await hook(pid)
   assert.equal(m.st.submits, 0); assert.equal((await row()).status, 'queued')
 })
 test('conteúdo sinalizado e REVIEW_ALL esperam aprovação', async () => {
@@ -184,4 +185,46 @@ test('agendador do banco: aceita só o segredo do Vault', async () => {
   assert.equal((await invoke(cron, { headers: { authorization: 'Bearer ' + 'k'.repeat(48) } })).status, 200)
   assert.equal((await invoke(cron, { headers: { authorization: 'Bearer ' + 'x'.repeat(48) } })).status, 401)
   assert.equal((await invoke(cron, {})).status, 401)
+})
+const plansNow = async (headers = {}) => { forget(); return (await invoke(config, { headers })).body.plans }
+test('capacidade: saldo ilegível, teto do dia e vídeo em gravação impedem Pix novo', async () => {
+  m.st.balance = null
+  assert.equal((await create()).status, 503); assert.equal(m.st.payments.size && (await s.db.query('select 1 from ne_orders')).rows.length, 0)
+  assert.deepEqual(await plansNow(), { encantado: 'full', premium: 'full' })
+  m.st.balance = 100; process.env.DAILY_BUDGET_USD = '1'
+  assert.deepEqual(await plansNow(), { encantado: 'open', premium: 'full' })
+  assert.equal((await create()).status, 201); assert.equal((await create({ childName: 'Ana' })).status, 409, 'teto já reservado')
+  process.env.DAILY_BUDGET_USD = '20'; m.st.balance = 1.2
+  const pid = (await row()).payment_id; approve(pid); await hook(pid); assert.equal((await row()).status, 'rendering')
+  assert.equal((await create({ childName: 'Bia' })).status, 409, 'saldo ainda não debitado pela HeyGen')
+  assert.equal((await plansNow()).encantado, 'full')
+})
+test('Pix vence antes da reserva; vencido não é reaproveitado e volta à conferência de vagas', async () => {
+  m.st.bodies.length = 0; const a = await create(), exp = new Date(m.st.bodies.find(([u]) => u === '/v1/payments')[1].date_of_expiration) - Date.now()
+  assert.ok(exp > 30 * 60e3 && exp < 40 * 60e3)
+  await s.db.exec("update ne_orders set payment_expires_at = now() - interval '1 second'")
+  const v = (await see(a.body.token)).body; assert.equal(v.expired, true); assert.equal(v.pix, null)
+  m.st.balance = 0.1; assert.equal((await create()).status, 409)
+  m.st.balance = 100; const b = await create(); assert.equal(b.status, 201); assert.notEqual(b.body.code, a.body.code)
+})
+test('Premium fechado: público recebe aviso, dono autenticado valida', async () => {
+  process.env.PREMIUM_OPEN = 'false'; const own = { authorization: 'Bearer ' + process.env.ADMIN_TOKEN }, body = pedido({ tier: 'premium', detail: 'cuida do irmão' })
+  assert.equal((await create(body)).status, 409); assert.equal((await plansNow()).premium, 'soon')
+  assert.equal((await plansNow(own)).premium, 'open'); assert.equal((await invoke(orders, { method: 'POST', headers: own, body })).status, 201)
+})
+test('e-mail: avisa o dono na conferência e o cliente na entrega, uma vez, sem nome da criança', async () => {
+  const mails = []
+  const srv = createServer((c) => { let data = null, buf = ''; c.write('220 x\r\n'); c.on('error', () => {})
+    c.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\r\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 2)
+      if (data !== null) { if (l === '.') { mails.push(data); data = null; c.write('250 ok\r\n') } else data += l + '\n'; continue }
+      if (/^EHLO/.test(l)) c.write('250-x\r\n250 AUTH PLAIN\r\n'); else if (/^AUTH/.test(l)) c.write('235 ok\r\n'); else if (l === 'DATA') { data = ''; c.write('354 go\r\n') } else if (l === 'QUIT') c.end('221 x\r\n'); else c.write('250 ok\r\n') } }) })
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok))
+  Object.assign(process.env, { GMAIL_USER: 'dono@exemplo.test', GMAIL_APP_PASSWORD: 'abcd efgh', SMTP_URL: `smtp://127.0.0.1:${srv.address().port}?ignoreTLS=true` })
+  try {
+    await create(); const pid = (await row()).payment_id; approve(pid); await hook(pid); m.finishVideos(); await adm({ action: 'process' })
+    assert.equal(mails.length, 1); assert.match(mails[0], /To: dono@/)
+    const { id } = await row(); await adm({ action: 'deliver', id }); await adm({ action: 'deliver', id })
+    assert.equal(mails.length, 2); assert.match(mails[1], /To: resp@exemplo\.test/); assert.ok((await row()).emailed_at)
+    for (const x of mails) assert.doesNotMatch(x, /Miguel/)
+  } finally { srv.close(); delete process.env.SMTP_URL }
 })
