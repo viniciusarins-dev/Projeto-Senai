@@ -7,7 +7,7 @@ async function hg(path, init = {}) {
   let r
   try {
     r = await fetch(c.heygenBase + path, {
-      ...init, headers: { 'x-api-key': c.heygenKey, 'content-type': 'application/json', ...init.headers },
+      ...init, headers: { 'x-api-key': c.heygenKey, 'content-type': 'application/json', 'x-cofre-key': c.cofreKey, ...init.headers },
       signal: AbortSignal.timeout(25000),
     })
   } catch (e) { throw Object.assign(new Error(`HeyGen sem resposta: ${e.name}`), { ambiguous: true }) }

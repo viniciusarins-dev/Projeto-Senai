@@ -27,12 +27,12 @@ test('deduplicação ignora maiúsculas e distingue conteúdo', () => {
   const k = (o) => dedupeKey(validate(pedido(o)).data)
   assert.equal(k({ childName: 'miguel' }), k({})); assert.notEqual(k({ childName: 'Ana' }), k({}))
 })
-test('assinatura do Mercado Pago', () => {
+test('assinatura do Mercado Pago', async () => {
   const h = sign('9000'), a = { signature: h['x-signature'], requestId: 'r1', dataId: '9000', secret: 'whsec' }
-  assert.equal(verifySignature(a), true)
-  assert.equal(verifySignature({ ...a, dataId: '9001' }), false)
-  assert.equal(verifySignature({ ...a, secret: 'outra' }), false)
-  assert.equal(verifySignature({ ...a, secret: '' }), false)
-  assert.equal(verifySignature({ ...a, signature: 'ts=1,v1=zz' }), false)
-  assert.equal(verifySignature({ ...a, now: Date.now() + 2 * 864e5 }), false)
+  assert.equal(await verifySignature(a), true)
+  assert.equal(await verifySignature({ ...a, dataId: '9001' }), false)
+  assert.equal(await verifySignature({ ...a, secret: 'outra' }), false)
+  assert.equal(await verifySignature({ ...a, secret: '' }), false)
+  assert.equal(await verifySignature({ ...a, signature: 'ts=1,v1=zz' }), false)
+  assert.equal(await verifySignature({ ...a, now: Date.now() + 2 * 864e5 }), false)
 })

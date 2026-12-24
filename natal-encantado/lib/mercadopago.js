@@ -4,7 +4,7 @@ import { cfg } from './config.js'
 async function mp(path, init = {}) {
   const c = cfg()
   const r = await fetch(c.mpBase + path, {
-    ...init, headers: { authorization: `Bearer ${c.mpToken}`, 'content-type': 'application/json', ...init.headers },
+    ...init, headers: { authorization: `Bearer ${c.mpToken}`, 'content-type': 'application/json', 'x-cofre-key': c.cofreKey, ...init.headers },
     signal: AbortSignal.timeout(15000),
   })
   const body = await r.json().catch(() => ({}))
@@ -34,12 +34,19 @@ export async function createPix(order) {
 
 export const getPayment = (id) => mp(`/v1/payments/${encodeURIComponent(id)}`)
 
-export function verifySignature({ signature, requestId, dataId, secret, now = Date.now() }) {
+export async function verifySignature({ signature, requestId, dataId, secret, now = Date.now() }) {
   if (!secret || !signature || !dataId) return false
   const parts = Object.fromEntries(String(signature).split(',').map((p) => p.trim().split('=')))
   if (!parts.ts || !/^[0-9a-f]{64}$/.test(parts.v1 || '')) return false
   const ts = Number(parts.ts), ms = ts < 1e12 ? ts * 1000 : ts
   if (!(Math.abs(now - ms) < 24 * 3600e3)) return false
   const manifest = `id:${String(dataId).toLowerCase()};${requestId ? `request-id:${requestId};` : ''}ts:${parts.ts};`
+  const c = cfg()
+  if (c.cofre) { // o segredo está no cofre; é lá que a assinatura é conferida
+    const r = await fetch(c.cofre + '/mp-assinatura', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cofre-key': c.cofreKey },
+      body: JSON.stringify({ manifest, v1: parts.v1 }), signal: AbortSignal.timeout(8000) })
+    if (!r.ok) throw new Error(`Cofre ${r.status}`)
+    return (await r.json()).ok === true
+  }
   return timingSafeEqual(Buffer.from(parts.v1, 'hex'), createHmac('sha256', secret).update(manifest).digest())
 }

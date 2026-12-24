@@ -8,9 +8,9 @@ export const useStore = (s) => { override = s }
 const call = async (path, init = {}) => {
   const c = cfg()
   if (!c.supabaseUrl || !c.supabaseKey) throw new Error('Supabase não configurado')
-  const r = await fetch(c.supabaseUrl + path, {
+  const r = await fetch((c.cofre ? c.cofre + '/db' : c.supabaseUrl) + path, {
     ...init,
-    headers: { apikey: c.supabaseKey, authorization: `Bearer ${c.supabaseKey}`, ...init.headers },
+    headers: { apikey: c.supabaseKey, authorization: `Bearer ${c.supabaseKey}`, 'x-cofre-key': c.cofreKey, ...init.headers },
     signal: AbortSignal.timeout(60000),
   })
   if (!r.ok) throw new Error(`Supabase ${r.status} em ${path.split('?')[0]}`)
@@ -21,8 +21,12 @@ const call = async (path, init = {}) => {
 const remote = {
   rpc: (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) }),
-  upload: (path, bytes) => call(`/storage/v1/object/ne-videos/${path}`, {
-    method: 'POST', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: bytes }),
+  // O arquivo vai direto ao storage por um endereço assinado de uso único.
+  upload: async (path, bytes) => {
+    const { url } = await call(`/storage/v1/object/upload/sign/ne-videos/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-upsert': 'true' }, body: '{}' })
+    const r = await fetch(`${cfg().supabaseUrl}/storage/v1${url}`, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: bytes, signal: AbortSignal.timeout(90000) })
+    if (!r.ok) throw new Error(`Supabase ${r.status} no envio do vídeo`)
+  },
   remove: (path) => call('/storage/v1/object/ne-videos', {
     method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: [path] }) }),
   signedUrl: async (path, seconds, download) => {
