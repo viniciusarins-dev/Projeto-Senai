@@ -94,6 +94,10 @@ form.addEventListener('submit', async (e) => {
 try {
   conf = await (await fetch('api/config', { headers: owner })).json()
   document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = money(conf.prices[n.dataset.price])))
+  if (!conf.premium) { // à vista, mas ainda sem venda
+    const r = form.querySelector('input[value=premium]'); r.disabled = true; r.closest('.plan').classList.add('soon')
+    r.closest('.plan').querySelector('.plan-top strong').textContent = 'Em breve'
+  }
   label()
   if (conf.deliveryText) { $('delivery').textContent = conf.deliveryText; $('faq-delivery').textContent = conf.deliveryText; $('hero-delivery').textContent = conf.deliveryText; $('hero-delivery').hidden = false }
   if (conf.whatsapp) {

@@ -209,7 +209,7 @@ test('Pix vence antes da reserva; vencido não é reaproveitado e volta à confe
 })
 test('Premium fechado: público recebe aviso, dono autenticado valida', async () => {
   process.env.PREMIUM_OPEN = 'false'; const own = { authorization: 'Bearer ' + process.env.ADMIN_TOKEN }, body = pedido({ tier: 'premium', detail: 'cuida do irmão' })
-  assert.equal((await create(body)).status, 409); assert.equal((await plansNow()).premium, 'soon')
+  assert.equal((await create(body)).status, 409); assert.equal((await plansNow()).premium, 'soon'); assert.equal((await invoke(config)).body.premium, false)
   assert.equal((await plansNow(own)).premium, 'open'); assert.equal((await invoke(orders, { method: 'POST', headers: own, body })).status, 201)
 })
 test('e-mail: avisa o dono na conferência e o cliente na entrega, uma vez, sem nome da criança', async () => {

@@ -87,3 +87,9 @@ No novo, em teste real: 2 tabelas com RLS, 22 funções fechadas ao público, bu
 - O Pix passa a vencer em 32 minutos; a reserva da vaga dura 40.
 - Pixel (PageView, ViewContent, InitiateCheckout, Purchase), Gmail e Premium: só testes simulados. Faltam o ID do pixel, a senha de app e um Premium real.
 - `PREMIUM_OPEN=false` até um Premium real ser aprovado.
+
+## Lançamento na Vercel, 24/12/2026
+
+- Migração para o Netlify cancelada pelo dono; código guardado na branch `claude/natal-netlify`.
+- Pix de produção DE224113 criado com vencimento de 32 minutos. Sem saldo na HeyGen, foi preciso publicar por cerca de um minuto uma versão com custo estimado menor, com as vendas fechadas; a versão normal voltou em seguida e recusou outro pedido (409).
+- O agendador do banco só chama o site quando há Pix pendente ou vídeo em produção.

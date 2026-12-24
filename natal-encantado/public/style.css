@@ -114,3 +114,5 @@ footer p+p{margin-top:.5rem}
   .letter{position:sticky;top:2rem;padding:2.25rem}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
+
+.plan.soon{opacity:.6;cursor:not-allowed}
