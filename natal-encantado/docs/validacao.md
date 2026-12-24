@@ -72,3 +72,10 @@ No novo, em teste real: 2 tabelas com RLS, 22 funções fechadas ao público, bu
 - Pix de R$ 19,90 criado pelo site com a chave de produção (pedido 8FFA8C13), não pago e cancelado no painel.
 - Aviso de criação enviado pelo Mercado Pago: um aceito com assinatura válida (200) e outro recusado (401); o motivo do segundo não foi apurado.
 - HeyGen responde pelo site: Premium recusado por falta de saldo, Encantado aceito.
+
+## Pedido real CB48A41E, 24/12/2026 (UTC)
+
+- Pix de R$ 19,90 pago pelo dono; webhook assinado confirmou às 02:08:49, sem ação manual.
+- HeyGen: 13,03 s gerados em 64 s; saldo de US$ 0,87 para US$ 0,22 (US$ 0,65).
+- Vídeo de 45,8 s, 1080x1920, 25,9 MB, guardado às 02:10:39: 1 min 50 s após o pagamento. Parou na conferência humana, antes da liberação ao cliente.
+- O 401 anterior era o formato IPN, sem assinatura verificável; com `source_news=webhooks` chegou só o aviso assinado.
