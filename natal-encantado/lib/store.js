@@ -8,9 +8,9 @@ export const useStore = (s) => { override = s }
 const call = async (path, init = {}) => {
   const c = cfg()
   if (!c.supabaseUrl || !c.supabaseKey) throw new Error('Supabase não configurado')
-  const r = await fetch((c.cofre ? c.cofre + '/db' : c.supabaseUrl) + path, {
+  const r = await fetch(c.supabaseUrl + path, {
     ...init,
-    headers: { apikey: c.supabaseKey, authorization: `Bearer ${c.supabaseKey}`, 'x-cofre-key': c.cofreKey, ...init.headers },
+    headers: { apikey: c.supabaseKey, authorization: `Bearer ${c.supabaseKey}`, ...init.headers },
     signal: AbortSignal.timeout(60000),
   })
   if (!r.ok) throw new Error(`Supabase ${r.status} em ${path.split('?')[0]}`)

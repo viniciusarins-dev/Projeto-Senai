@@ -6,7 +6,7 @@ import { syncPayment, tick } from '../../lib/worker.js'
 
 export default handler(['POST'], async (req, res) => {
   const dataId = req.query['data.id'] || req.body?.data?.id
-  const ok = await verifySignature({ signature: req.headers['x-signature'], requestId: req.headers['x-request-id'], dataId, secret: cfg().mpSecret })
+  const ok = verifySignature({ signature: req.headers['x-signature'], requestId: req.headers['x-request-id'], dataId, secret: cfg().mpSecret })
   if (!ok) return res.status(401).json({ error: 'Assinatura inválida' })
   if ((req.query.type || req.body?.type) !== 'payment') return res.json({ ignored: true })
   // Erro aqui vira 500 e o Mercado Pago reenvia; a confirmação é idempotente.
