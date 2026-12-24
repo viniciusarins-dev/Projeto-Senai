@@ -11,8 +11,8 @@ test('roteiro usa a pronúncia na fala e concorda com a frase do formulário', (
   assert.match(s, /Soube que você aprendeu a andar de bicicleta\. Que orgulho/)
 })
 test('roteiro máximo continua curto o bastante para um vídeo', () => {
-  const s = buildScript({ childName: 'A'.repeat(20), pronunciation: 'B'.repeat(20), achievement: 'c'.repeat(55), detail: 'e'.repeat(50), message: 'd'.repeat(60), tier: 'premium' })
-  assert.ok(s.length < 315, String(s.length))
+  const s = buildScript({ childName: 'A'.repeat(20), pronunciation: 'B'.repeat(20), achievement: 'c'.repeat(55), detail: 'e'.repeat(45), message: 'd'.repeat(45), tier: 'premium' })
+  assert.ok(s.length < 300, String(s.length))
 })
 test('recusa contato, nome com número, falta de consentimento e campos longos', () => {
   const bad = { tier: 'premium', detail: 'cuida do irmão', childName: 'Ana2', achievement: 'x', message: 'liga 11999998888', email: 'a@b', adult: false }

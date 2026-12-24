@@ -8,7 +8,7 @@ export const PLANOS = {
   encantado: { nome: 'Encantado', maxSeconds: 14 },
   premium: { nome: 'Encantado Premium', maxSeconds: 28 },
 }
-export const LIMITES = { childName: 20, pronunciation: 20, achievement: 55, detail: 50, message: 60 }
+export const LIMITES = { childName: 20, pronunciation: 20, achievement: 55, detail: 45, message: 45 }
 
 // Bloco já gravado, igual para todos (assets/fixo.mp4).
 export const FALA_FIXA = 'Continue sendo essa criança carinhosa, curiosa e cheia de alegria. Meus duendes estão trabalhando bastante para preparar uma noite mágica. Desejo que você e toda a sua família tenham um Natal maravilhoso, cheio de amor, sorrisos e momentos inesquecíveis. Um grande abraço do Papai Noel! Ho, ho, ho!'

@@ -6,27 +6,31 @@
 <title>Natal Encantado | Vídeo do Papai Noel com o nome da criança</title>
 <meta name="description" content="Um vídeo em que o Papai Noel chama a criança pelo nome e fala de uma conquista dela. A partir de R$ 19,90, por Pix.">
 <meta name="theme-color" content="#a3161f">
-<meta property="og:title" content="O Papai Noel sabe o nome dela">
+<meta property="og:title" content="O Papai Noel vai chamar sua criança pelo nome">
 <meta property="og:description" content="Vídeo personalizado do Papai Noel a partir de R$ 19,90.">
+<link rel="preload" href="media/demo.jpg" as="image" fetchpriority="high">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="hero"><div class="wrap">
-  <a class="brand" href="/">Natal Encantado</a>
+  <div class="top"><a class="brand" href="/">Natal Encantado</a><a class="help" data-wa hidden>WhatsApp</a></div>
   <div class="hero-grid">
-    <div>
-      <h1>Imagine o rosto da criança quando o Papai Noel disser o nome dela</h1>
-      <p class="lead">Um vídeo em que ele chama a criança pelo nome, conta que soube de uma conquista dela e deseja Feliz Natal à família.</p>
-      <a class="cta" href="#pedido">Criar o vídeo a partir de <span data-price="encantado">R$ 19,90</span></a>
-      <p class="price-note">Pagamento único por Pix. Você recebe um link para assistir e baixar.</p>
-    </div>
-    <div class="frame" id="demo">
-      <div class="pending" id="demo-pending">
-        <b>“Ho, ho, ho! Olá, Miguel! Aqui é o Papai Noel, falando diretamente do Polo Norte!”</b>
-        <p>O vídeo de demonstração está sendo finalizado e aparecerá aqui.</p>
+    <h1>O Papai Noel vai chamar sua criança pelo nome</h1>
+    <figure class="demo">
+      <div class="frame" id="demo">
+        <video id="demo-video" poster="media/demo.jpg" preload="none" playsinline width="720" height="1280" aria-label="Vídeo de exemplo: o Papai Noel fala com Miguel, uma criança fictícia"><source src="media/demo.mp4" type="video/mp4"></video>
+        <button class="play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span>Ver exemplo com som</span></button>
       </div>
+      <figcaption>Exemplo feito com IA. Miguel é fictício.</figcaption>
+    </figure>
+    <div class="offer">
+      <p class="price">A partir de <strong data-price="encantado">R$ 19,90</strong></p>
+      <a class="cta" href="#pedido">Personalizar meu vídeo</a>
+      <p class="lead">Ele também conta que soube de algo bonito que ela fez neste ano. Você lê a fala antes de pagar com Pix e recebe um link para assistir e baixar.</p>
+      <p class="limit">Gravamos e conferimos um vídeo por vez. Por isso, os pedidos fecham quando chegamos ao limite do dia.</p>
+      <p class="limit" id="hero-delivery" hidden></p>
     </div>
   </div>
 </div></header>
@@ -47,8 +51,12 @@
     <div>
       <form id="form" novalidate>
         <fieldset class="plans"><legend class="q">Escolha o vídeo</legend>
-          <label class="plan"><input type="radio" name="tier" value="encantado" checked><span><b>Encantado</b><strong data-price="encantado">R$ 19,90</strong><span>40 a 50 segundos. Ele diz o nome da criança e uma conquista dela.</span></span></label>
-          <label class="plan"><input type="radio" name="tier" value="premium"><span><b>Encantado Premium</b><strong data-price="premium">R$ 29,90</strong><span>45 a 60 segundos. Nome, duas coisas sobre ela e uma mensagem da família.</span></span></label>
+          <label class="plan"><input type="radio" name="tier" value="encantado" checked><span class="plan-body"><span class="plan-top"><b>Encantado</b><strong data-price="encantado">R$ 19,90</strong></span>
+            <span class="has">O nome da criança, na voz dele e na tela</span><span class="has">Uma conquista dela</span><span class="not">Sem mensagem da família</span>
+            <span class="len">Cerca de 10 segundos gravados só para ela, em um vídeo de 40 a 50.</span></span></label>
+          <label class="plan"><input type="radio" name="tier" value="premium"><span class="plan-body"><span class="plan-top"><b>Encantado Premium</b><strong data-price="premium">R$ 29,90</strong></span>
+            <span class="has">O nome da criança, na voz dele e na tela</span><span class="has">Duas coisas sobre ela</span><span class="has">Mensagem da família</span>
+            <span class="len">Cerca de 20 segundos gravados só para ela, em um vídeo de 45 a 60.</span></span></label>
         </fieldset>
         <div class="field"><label for="childName">Primeiro nome da criança</label>
           <input id="childName" name="childName" maxlength="20" autocomplete="off" required aria-describedby="e-childName"><span class="err" id="e-childName"></span></div>
@@ -59,14 +67,15 @@
           <input id="achievement" name="achievement" maxlength="55" autocomplete="off" placeholder="aprendeu a andar de bicicleta" required aria-describedby="p-ach e-achievement"><span class="err" id="e-achievement"></span></div>
         <div class="field" data-premium hidden><label for="detail">Outra coisa sobre ela</label>
           <span class="prefix" id="p-det">“Também me contaram que você…</span>
-          <input id="detail" name="detail" maxlength="50" autocomplete="off" placeholder="cuida muito bem do seu irmãozinho" aria-describedby="p-det e-detail"><span class="err" id="e-detail"></span></div>
+          <input id="detail" name="detail" maxlength="45" autocomplete="off" placeholder="cuida muito bem do seu irmãozinho" aria-describedby="p-det e-detail"><span class="err" id="e-detail"></span></div>
         <div class="field" data-premium hidden><label for="message">Mensagem da família, na voz dele (opcional)</label>
-          <textarea id="message" name="message" maxlength="60" rows="2" placeholder="A vovó Lúcia está com muita saudade de você." aria-describedby="e-message"></textarea><span class="err" id="e-message"></span></div>
+          <textarea id="message" name="message" maxlength="45" rows="2" placeholder="A vovó Lúcia está com muita saudade de você." aria-describedby="e-message"></textarea><span class="err" id="e-message"></span></div>
         <div class="field"><label for="email">Seu e-mail (do adulto responsável)</label>
           <input id="email" name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" required aria-describedby="h-email e-email"><small id="h-email">Só para falar sobre este pedido.</small><span class="err" id="e-email"></span></div>
         <label class="check"><input type="checkbox" id="adult" name="adult" aria-describedby="e-adult"><span>Sou o adulto responsável pela criança, autorizo o uso destes dados para criar o vídeo e aceito os <a href="termos.html" target="_blank">termos</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.<span class="err" id="e-adult"></span></span></label>
         <button class="cta" id="submit" type="submit" disabled>Carregando…</button>
         <p class="err" id="form-error" role="alert" style="margin-top:.8rem"></p>
+        <p class="ask" data-wa-box hidden>Ficou com dúvida? <a data-wa>Fale conosco pelo WhatsApp</a>.</p>
       </form>
       <div class="pay" id="pay" hidden tabindex="-1" aria-live="polite"></div>
     </div>
@@ -87,7 +96,7 @@
   </div>
 </div></section>
 
-<section class="final"><div class="wrap"><h2>Um Natal para ela contar por muitos anos</h2><a class="cta" href="#pedido">Criar o vídeo a partir de <span data-price="encantado">R$ 19,90</span></a></div></section>
+<section class="final"><div class="wrap"><h2>Um Natal para ela contar por muitos anos</h2><a class="cta" href="#pedido">Personalizar meu vídeo</a></div></section>
 </main>
 
 <footer><div class="wrap">

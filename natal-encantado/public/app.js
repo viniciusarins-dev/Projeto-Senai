@@ -9,13 +9,12 @@ const owner = (() => { try { const t = sessionStorage.getItem('ne-admin'); retur
 let conf = null, token = null, timer = null, purchased = false
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props)
 
-// Vídeo de demonstração: só aparece se o arquivo real existir.
-fetch('media/demo.mp4', { method: 'HEAD' }).then((r) => {
-  if (!r.ok || !(r.headers.get('content-type') || '').startsWith('video')) return
-  const v = el('video', '', { src: 'media/demo.mp4', poster: 'media/demo.jpg', controls: true, playsInline: true, preload: 'metadata' })
-  v.setAttribute('aria-label', 'Vídeo de demonstração: Papai Noel fala com Miguel, uma criança fictícia')
-  $('demo').replaceChildren(v)
-}).catch(() => {})
+// O arquivo só é baixado depois do toque; a capa já vem na página.
+const demo = $('demo-video')
+$('play').onclick = () => {
+  $('play').hidden = true; $('demo').classList.add('on'); demo.controls = true; demo.focus()
+  demo.play().catch(() => {}) // se o navegador barrar, os controles nativos continuam na tela
+}
 
 function preview() {
   const val = (id) => $(id).value.trim().replace(/\s+/g, ' '), t = tier(), premium = t === 'premium'
@@ -88,7 +87,12 @@ try {
   conf = await (await fetch('api/config', { headers: owner })).json()
   document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = money(conf.prices[n.dataset.price])))
   label()
-  if (conf.deliveryText) { $('delivery').textContent = conf.deliveryText; $('faq-delivery').textContent = conf.deliveryText }
+  if (conf.deliveryText) { $('delivery').textContent = conf.deliveryText; $('faq-delivery').textContent = conf.deliveryText; $('hero-delivery').textContent = conf.deliveryText; $('hero-delivery').hidden = false }
+  if (conf.whatsapp) {
+    const href = `https://wa.me/${conf.whatsapp}?text=${encodeURIComponent('Olá! Tenho uma dúvida sobre o vídeo do Papai Noel.')}`
+    document.querySelectorAll('[data-wa]').forEach((a) => { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false })
+    document.querySelector('[data-wa-box]').hidden = false
+  }
   const s = $('support')
   if (conf.whatsapp || conf.supportEmail) { s.href = conf.whatsapp ? `https://wa.me/${conf.whatsapp}` : `mailto:${conf.supportEmail}`; s.hidden = false }
   $('seller').textContent = [conf.sellerName, conf.sellerDoc].filter(Boolean).join(', ')
