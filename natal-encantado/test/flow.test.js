@@ -228,3 +228,6 @@ test('e-mail: avisa o dono na conferência e o cliente na entrega, uma vez, sem 
     for (const x of mails) assert.doesNotMatch(x, /Miguel/)
   } finally { srv.close(); delete process.env.SMTP_URL }
 })
+test('aviso assinado sobre pagamento inexistente é ignorado sem erro', async () => {
+  const r = await hook('123456'); assert.equal(r.status, 200); assert.ok(r.body.ignored); assert.equal(m.st.submits, 0)
+})

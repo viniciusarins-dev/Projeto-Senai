@@ -10,7 +10,9 @@ export default handler(['POST'], async (req, res) => {
   if (!ok) return res.status(401).json({ error: 'Assinatura inválida' })
   if ((req.query.type || req.body?.type) !== 'payment') return res.json({ ignored: true })
   // Erro aqui vira 500 e o Mercado Pago reenvia; a confirmação é idempotente.
-  const r = await syncPayment(dataId)
+  // 404 é o teste do painel ou pagamento de outra origem; os nossos são conferidos a cada minuto pelo agendador.
+  const r = await syncPayment(dataId).catch((e) => { if (e.status === 404) return { ignored: true }; throw e })
+  if (r?.ignored) return res.json({ ignored: true })
   // Responde já e grava em seguida: o Mercado Pago não espera a HeyGen.
   const work = r?.changed ? tick().catch((e) => console.error('tick', e.message)) : null
   if (work) waitUntil(work)

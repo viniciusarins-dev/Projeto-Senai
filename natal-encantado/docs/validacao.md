@@ -93,3 +93,5 @@ No novo, em teste real: 2 tabelas com RLS, 22 funções fechadas ao público, bu
 - Migração para o Netlify cancelada pelo dono; código guardado na branch `claude/natal-netlify`.
 - Pix de produção DE224113 criado com vencimento de 32 minutos. Sem saldo na HeyGen, foi preciso publicar por cerca de um minuto uma versão com custo estimado menor, com as vendas fechadas; a versão normal voltou em seguida e recusou outro pedido (409).
 - O agendador do banco só chama o site quando há Pix pendente ou vídeo em produção.
+- DE224113 venceu às 03:36:52 UTC: a página passou a mostrar "O Pix venceu", sem código, e o Mercado Pago avisou às 03:38:11 (200).
+- Aviso assinado de pagamento inexistente (03:25:39) dava 500; agora é ignorado com 200.
