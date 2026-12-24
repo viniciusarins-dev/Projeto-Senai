@@ -23,7 +23,8 @@ export async function createPix(order) {
       description: `Natal Encantado - pedido ${order.code}`, // sem nome da criança
       payment_method_id: 'pix',
       external_reference: order.id,
-      notification_url: `${c.siteUrl}/api/webhooks/mercadopago`,
+      // Só o formato novo: o antigo (IPN) não tem assinatura verificável e seria recusado com 401.
+      notification_url: `${c.siteUrl}/api/webhooks/mercadopago?source_news=webhooks`,
       payer: { email: order.email },
     }),
   })

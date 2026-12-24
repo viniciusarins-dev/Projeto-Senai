@@ -66,7 +66,7 @@ test('preço vem do servidor e nada sensível vai ao Mercado Pago ou ao título 
   await create({ amount_cents: 1, priceCents: 1 }); const r = await row()
   assert.equal(r.amount_cents, 1990); approve(r.payment_id); await hook(r.payment_id)
   const mp = m.st.bodies.find(([u]) => u === '/v1/payments')[1], hg = m.st.bodies.find(([u]) => u === '/v3/videos')[1]
-  assert.equal(mp.transaction_amount, 19.9); assert.doesNotMatch(JSON.stringify(mp), /Miguel/); assert.doesNotMatch(hg.title, /Miguel/)
+  assert.equal(mp.transaction_amount, 19.9); assert.match(mp.notification_url, /mercadopago\?source_news=webhooks$/); assert.doesNotMatch(JSON.stringify(mp), /Miguel/); assert.doesNotMatch(hg.title, /Miguel/)
 })
 test('webhook perdido: a página do pedido confirma o pagamento', async () => {
   const c = await create(); approve((await row()).payment_id)
