@@ -66,3 +66,9 @@ A montagem foi medida com o trecho real do Miguel numa rota temporária, já rem
 
 Projeto novo `agkfezwbovoaxyrufukr` (organização viniciusarins-dev's Org, São Paulo, plano gratuito). O antigo, `xhnbvgegmqngjsjtyjor`, estava vazio; não foi excluído e só teve o agendador desligado. As seções acima, anteriores a esta, foram medidas no antigo.
 No novo, em teste real: 2 tabelas com RLS, 22 funções fechadas ao público, bucket privado, valor menor recusado, pagamento e fila sem duplicar, vídeo de 24,6 MB enviado, reproduzido por endereço assinado e baixado idêntico.
+
+## Chaves de produção, 24/12/2026
+
+- Pix de R$ 19,90 criado pelo site com a chave de produção (pedido 8FFA8C13), não pago e cancelado no painel.
+- Aviso de criação enviado pelo Mercado Pago: um aceito com assinatura válida (200) e outro recusado (401); o motivo do segundo não foi apurado.
+- HeyGen responde pelo site: Premium recusado por falta de saldo, Encantado aceito.
