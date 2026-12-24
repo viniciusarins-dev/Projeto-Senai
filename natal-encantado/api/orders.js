@@ -1,4 +1,3 @@
-import { waitUntil } from '@vercel/functions'
 import { randomBytes, createHash } from 'node:crypto'
 import { cfg, pixReady } from '../lib/config.js'
 import { handler, isOwner } from '../lib/http.js'
@@ -6,6 +5,7 @@ import { store } from '../lib/store.js'
 import { validate, buildScript, dedupeKey } from '../lib/script.js'
 import { createPix } from '../lib/mercadopago.js'
 import { syncPayment, tick } from '../lib/worker.js'
+import { depois } from '../lib/depois.js'
 import { limits, quote } from '../lib/capacidade.js'
 import { PLANOS } from '../public/roteiro.js'
 
@@ -31,7 +31,7 @@ export default handler(['GET', 'POST'], async (req, res) => {
     // Cobre webhook perdido: confere o pagamento na fonte (o painel e o cron cuidam do vídeo).
     if (!o.paid_at && o.payment_id && c.mpToken) {
       try { const r = await syncPayment(o.payment_id); 
-        if (r?.changed) { o = await store.rpc('ne_get_order', { p_token: token }); waitUntil(tick().catch((e) => console.error('tick', e.message))) } }
+        if (r?.changed) { o = await store.rpc('ne_get_order', { p_token: token }); const w = depois('tick', tick); if (process.env.NE_HOST === 'netlify') await w } }
       catch (e) { console.error('Conferência de pagamento', o.code, e.message) }
     }
     return res.json(await view(o))

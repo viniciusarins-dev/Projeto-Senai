@@ -1,0 +1,49 @@
+[build]
+  command = "node scripts/netlify-prep.mjs"
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "nft"
+
+[functions.tarefa-background]
+  included_files = ["assets/**", "!node_modules/ffmpeg-static/ffmpeg"]
+
+[functions.api]
+  included_files = ["!node_modules/ffmpeg-static/ffmpeg", "!assets/**"]
+
+[functions.expurgo]
+  included_files = ["!node_modules/ffmpeg-static/ffmpeg", "!assets/**"]
+
+# Iguais aos de vercel.json (conferido em test/netlify.test.js).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://connect.facebook.net; connect-src 'self' https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://www.facebook.com; media-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://www.facebook.com"
+
+[[headers]]
+  for = "/pedido.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/pedido"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+

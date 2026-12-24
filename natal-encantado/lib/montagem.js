@@ -1,16 +1,28 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import ffmpeg from 'ffmpeg-static'
+import { existsSync } from 'node:fs'
+import { brotliDecompress } from 'node:zlib'
 
-const A = fileURLToPath(new URL('../assets/', import.meta.url)), FIXO = 29, CARTAO = 3.6
-const run = (args, cwd) => promisify(execFile)(ffmpeg, ['-nostdin', '-v', 'error', '-y', ...args], { cwd, timeout: 240000, maxBuffer: 1 << 22 })
+// O Netlify junta os módulos em netlify/functions/, um nível abaixo do endereço original.
+const A = ['../assets/', '../../assets/'].map((p) => fileURLToPath(new URL(p, import.meta.url))).find((p) => existsSync(p + 'fixo.mp4')) || ''
+const FIXO = 29, CARTAO = 3.6
+// No Netlify o FFmpeg viaja comprimido, para caber no limite de tamanho da função.
+let bin
+const ffmpegBin = () => (bin ||= (async () => {
+  const br = A + 'ffmpeg.br'
+  if (!existsSync(br)) return (await import('ffmpeg-static')).default
+  const out = join(tmpdir(), 'ffmpeg-ne')
+  if (!existsSync(out)) { const t = `${out}.${process.pid}`; await writeFile(t, await promisify(brotliDecompress)(await readFile(br)), { mode: 0o755 }); await rename(t, out) }
+  return out
+})().catch((e) => { bin = null; throw e }))
+const run = async (args, cwd) => promisify(execFile)(await ffmpegBin(), ['-nostdin', '-v', 'error', '-y', ...args], { cwd, timeout: 240000, maxBuffer: 1 << 22 })
 /** Ganho para levar a voz ao volume do bloco fixo. Medido, porque o loudnorm de uma passada oscila. */
 async function ganho(file) {
-  const { stderr } = await promisify(execFile)(ffmpeg, ['-nostdin', '-hide_banner', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { timeout: 60000, maxBuffer: 1 << 24 })
+  const { stderr } = await promisify(execFile)(await ffmpegBin(), ['-nostdin', '-hide_banner', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { timeout: 60000, maxBuffer: 1 << 24 })
   const i = Number([...stderr.matchAll(/^\s+I:\s+(-?[\d.]+) LUFS/gm)].at(-1)?.[1])
   return Number.isFinite(i) && i > -50 ? Math.max(-15, Math.min(15, -16 - i)) : 0
 }
@@ -43,14 +55,13 @@ export async function montar(bytes, { childName, duration }) {
   try {
     await writeFile(p('bruto.mp4'), bytes); await writeFile(p('c.ass'), ass(childName))
     const la = Math.floor((duration + 0.2) * 25) / 25, off = (duration - 0.35).toFixed(2), total = la + FIXO + CARTAO
-    const [g] = await Promise.all([
-      ganho(p('bruto.mp4')),
-      run(['-i', p('bruto.mp4'), '-t', '0.8', '-i', A + 'luzes.mp4', '-filter_complex',
+    // Em sequência: com menos de um núcleo e 1 GB, o paralelo só gastaria mais memória.
+    const g = await ganho(p('bruto.mp4'))
+    await run(['-i', p('bruto.mp4'), '-t', '0.8', '-i', A + 'luzes.mp4', '-filter_complex',
         `[0:v]${norm},scale=1080:1920[a];[1:v]${norm}[b];[a][b]xfade=duration=0.3:offset=${off},tpad=stop_mode=clone:stop_duration=1,trim=0:${la},setpts=PTS-STARTPTS[v]`,
-        '-map', '[v]', '-an', ...X264, p('a.mp4')]),
-      run(['-ss', '0.6', '-t', String(CARTAO), '-i', A + 'luzes.mp4', '-vf', `${norm},eq=brightness=-0.10,ass=c.ass:fontsdir=${A}fontes,fade=t=out:st=${CARTAO - 0.5}:d=0.5`,
-        '-an', ...X264, p('c.mp4')], dir),
-    ])
+        '-map', '[v]', '-an', ...X264, p('a.mp4')])
+    await run(['-ss', '0.6', '-t', String(CARTAO), '-i', A + 'luzes.mp4', '-vf', `${norm},eq=brightness=-0.10,ass=c.ass:fontsdir=${A}fontes,fade=t=out:st=${CARTAO - 0.5}:d=0.5`,
+        '-an', ...X264, p('c.mp4')], dir)
     await writeFile(p('l.txt'), [p('a.mp4'), A + 'fixo.mp4', p('c.mp4')].map((f) => `file '${f}'`).join('\n'))
     await run(['-f', 'concat', '-safe', '0', '-i', p('l.txt'), '-i', p('bruto.mp4'), '-i', A + 'fixo-voz.m4a', '-i', A + 'trilha.m4a', '-filter_complex',
       `[1:a]volume=${g.toFixed(2)}dB,aresample=48000,aformat=channel_layouts=stereo[p];[2:a]adelay=${Math.round(la * 1000)}:all=1[f];` +

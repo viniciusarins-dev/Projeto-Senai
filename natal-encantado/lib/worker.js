@@ -102,6 +102,12 @@ export async function tick() {
   return out
 }
 
+/** Rede de segurança: Pix sem aviso e, depois, um ciclo normal. */
+export async function conferir() {
+  for (const id of await store.rpc('ne_unpaid')) await syncPayment(id).catch((e) => console.error('Pix', id, e.message))
+  return tick()
+}
+
 export async function purge() {
   const list = await store.rpc('ne_purge_candidates')
   for (const { id, video_path } of list) {
