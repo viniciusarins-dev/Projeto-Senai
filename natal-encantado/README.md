@@ -28,7 +28,7 @@ As peças fixas foram feitas com `scripts/pecas-fixas.sh` a partir do vídeo ori
 
 ## Publicar
 
-1. **Supabase:** projeto `natal-encantado` (`xhnbvgegmqngjsjtyjor`, São Paulo) já criado, com banco e bucket privado. Falta copiar a chave *service_role* do painel para a Vercel.
+1. **Supabase:** projeto `natal-encantado` (`agkfezwbovoaxyrufukr`, São Paulo) já criado, com banco e bucket privado. Falta copiar a chave *service_role* do painel para a Vercel.
 2. **HeyGen:** avatar e voz já estão em `.env.example`. Falta `HEYGEN_API_KEY`.
 3. **Mercado Pago:** com credenciais de teste, aponte o webhook de "Pagamentos" para `https://SEU-DOMINIO/api/webhooks/mercadopago` e copie a assinatura secreta para `MP_WEBHOOK_SECRET`.
 4. **Vercel:** importe o repositório com *Root Directory* `natal-encantado` e cadastre as variáveis de `.env.example`. O plano gratuito da Vercel é para uso não comercial; confira os termos antes de vender.

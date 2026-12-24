@@ -61,3 +61,8 @@ A montagem foi medida com o trecho real do Miguel numa rota temporária, já rem
 - Vídeo na primeira tela: capa de 77 KB, MP4 de 6,4 MB (antes 9,2), baixado só depois do toque, começa em menos de 1 s nesta rede.
 - iPhone 13, Pixel 7 e iPhone SE (emulados no Chromium): vídeo, botões, planos, prévia e perguntas funcionam; sem erro nem rolagem lateral.
 - Voz do Premium medida na HeyGen: 19,6 s no caso típico (vídeo de 52,4 s). O caso máximo dava 62,7 s, e os campos foram encurtados para 45 caracteres. O vídeo Premium ainda não foi gerado.
+
+## Migração do banco, 24/12/2026
+
+Projeto novo `agkfezwbovoaxyrufukr` (organização viniciusarins-dev's Org, São Paulo, plano gratuito). O antigo, `xhnbvgegmqngjsjtyjor`, estava vazio; não foi excluído e só teve o agendador desligado. As seções acima, anteriores a esta, foram medidas no antigo.
+No novo, em teste real: 2 tabelas com RLS, 22 funções fechadas ao público, bucket privado, valor menor recusado, pagamento e fila sem duplicar, vídeo de 24,6 MB enviado, reproduzido por endereço assinado e baixado idêntico.
